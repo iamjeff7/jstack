@@ -1,0 +1,1 @@
+{"routes": [{"method": "POST", "path": "/api/billing/webhooks"}, {"method": "GET", "path": "/api/subscriptions"}, {"method": "POST", "path": "/api/subscriptions"}, {"method": "GET", "path": "/api/presence"}, {"method": "POST", "path": "/api/comments"}], "version": 1}

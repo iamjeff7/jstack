@@ -1,0 +1,37 @@
+# AGENTS.md — jstack
+
+Router for agents. Framework source plus docs. Human overview stays in VISION.md and TECHNIQUES.md.
+
+## Commands
+
+All checks run through one dispatcher. Prefer it over calling scripts directly.
+
+- `node scripts/jstack.mjs gate <projectDir>` — full gate: research, spec, proof.
+- `node scripts/jstack.mjs eval <projectDir> --loops <N> | --until <time> [--apply]` — loop G0-G3 plus mine plus curate until count or deadline. See playbooks/eval-loop.md.
+- `node scripts/jstack.mjs gate0 <projectDir>` — G0 only: research plus spec.
+- `node scripts/jstack.mjs proof <projectDir>` — proof lint, needs proof/results.json.
+- `node scripts/jstack.mjs contract --contract <f> --src <d>` — exact contract diff.
+- `node scripts/jstack.mjs docs [--check]` — regenerate or verify TECHNIQUES.md.
+
+## Gates
+
+G0-SPEC research approved before spec locks. G1-BUILD boot plus type plus lint plus unit. G2-PROOF journeys plus contract plus shots. G3-DONE evidence plus risks. See core/README.md.
+
+## State files
+
+Per project in `evals/fixtures/<app>/.jstack/`: STATUS.md (read first), PROGRESS.md (active cycle), DECISIONS.md, RESEARCH.md (gate input). Templates in core/. Never edit archive cycles.
+
+## Docs map
+
+- playbooks/slice-loop.md — master loop, start here for build work.
+- playbooks/contract-diff.md — contract checks.
+- playbooks/messy-validation.md, messy-human-test.md — chaos testing only.
+- design/ui-proof.md — screenshot and assert rules.
+- builders/, stacks/ — role slices, load only yours.
+- metrics/targets.md — pass thresholds.
+- references/skill-map.md — public skills per phase, pin rule, install list.
+- TECHNIQUES.md — generated index, do not hand edit.
+
+## Rules
+
+Research first. Small slices. Enforce with exit codes, not prose.

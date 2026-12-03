@@ -1,0 +1,1 @@
+{"routes": [{"method": "GET", "path": "/api/issues"}, {"method": "POST", "path": "/api/issues/{id}/move"}, {"method": "GET", "path": "/api/filters"}, {"method": "POST", "path": "/api/filters"}], "version": 1}

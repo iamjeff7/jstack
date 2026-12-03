@@ -1,0 +1,1 @@
+{"routes": [{"method": "POST", "path": "/api/auth/login"}, {"method": "GET", "path": "/api/projects"}, {"method": "POST", "path": "/api/projects"}, {"method": "GET", "path": "/api/issues"}, {"method": "POST", "path": "/api/issues"}, {"method": "PATCH", "path": "/api/issues/{id}"}, {"method": "POST", "path": "/api/issues/{id}/snooze"}], "version": 1}

@@ -1,0 +1,2 @@
+# runtime work state (per-project reset-safe trackers, hidden dirs)
+.jstack/
