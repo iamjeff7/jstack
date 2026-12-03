@@ -1,6 +1,15 @@
 # Setup jstack (fresh machine)
 
-## 1. Install
+Needs: git, node, OpenCode.
+
+## 1. Clone
+
+```sh
+git clone https://github.com/iamjeff7/jstack.git
+cd jstack
+```
+
+## 2. Install
 
 ```sh
 node scripts/install.mjs
