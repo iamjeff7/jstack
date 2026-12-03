@@ -11,13 +11,21 @@ cd jstack
 
 ## 2. Install
 
+Global (every project on this machine):
+
 ```sh
 node scripts/install.mjs
 ```
 
-One command, once per machine. Installs the `jstack` skill, the `/jstack`
-plus `/setup-jstack` commands, and the `@jstack` reference into the global
-OpenCode config. Idempotent, safe to re-run.
+Local (this project only, travels with the repo):
+
+```sh
+node scripts/install.mjs --local <projectDir>
+```
+
+Both install the `jstack` skill, the `/jstack` plus `/setup-jstack`
+commands, and the `@jstack` reference. Project installs win over global on
+name clashes. Idempotent, safe to re-run.
 
 ## 3. Setup
 
