@@ -1,0 +1,24 @@
+# jstack core
+
+Language agnostic delivery workflow. Replaces bstack.
+
+## Gates, 4 default
+- G0-SPEC intent locked: problem, users, non goals, criteria testable.
+- G1-BUILD green: boot, type, lint, unit pass.
+- G2-PROOF passed: E2E journeys, contract diff, screenshots pass.
+- G3-DONE closed: report plus risks plus unverified list. Requires 2 consecutive green proof runs recorded with run IDs and timestamps.
+- High risk adds G4-DESIGN approval, G5-SECURE sign off.
+- G5-SECURE blocks any shared URL or pilot: no public link until threat model, secret handling, auth, and rollback path pass and are recorded.
+
+## Evidence schema, fail closed
+- Scope, out of scope.
+- Commands plus outputs, machine JSON with command, exit, time, SHA.
+- Tests plus journeys, no placeholder tests.
+- Screenshots per state and viewport, each with shot hash.
+- Objective UI asserts JSON: overflow, type, contrast, touch boxes, console, network.
+- Rubric verdict per screenshot, 4 axes, top 1 to 3 polish items.
+- Contract diff result, exact method plus path plus fields both ways.
+- Perf numbers vs budget, p95 of 20 runs, bundle delta.
+- Findings plus disposition.
+- Risks plus unverified list.
+- Missing EVIDENCE.md fails gate, untrue claim fails gate.

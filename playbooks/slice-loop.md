@@ -1,0 +1,34 @@
+# Slice loop
+
+> Use when: starting, slicing, or closing any build work. The master loop.
+
+0. Route task type before grilling: bug->single slice | separable parts->parallel lanes (## Task DAG) | no automatic eval->council of models | large change->super team loop (council + builder/verifier + specialists). Record route in DECISIONS.md.
+
+1. Grill intent in frontier rounds until no open branch: each round asks only questions answerable now, max 3 short questions, each with a recommended answer. Minimum 2 rounds. Round 2 must challenge round 1 answers with 1 adversarial check (tradeoff, non-goal, or edge case the human missed).
+   Facts come from subagents (code, docs, tools), never from the human. Decisions belong to the human: ask each, then wait.
+   Sharpen terms inline: challenge conflicts with the glossary, split fuzzy words, record resolved terms immediately.
+   Lock G0-SPEC only after the human confirms the written-back intent and the frontier is empty.
+   Agent never writes Approval lines. Human pastes the block after confirming. Order: grill in chat, research lands unapproved, gate fails, human approves, gate greens.
+   When Terms holds 3+ entries, create GLOSSARY.md at project root from core/glossary-template.md.
+2. Write 1 page spec, criteria testable.
+3. Map repos touched, contracts, glossary delta, repo map updated.
+4. Slice under 200 lines or 5 files, adapter checklist at G0-SPEC. If separable, split into 2-3 parallel lanes with folder ownership (e.g. web/, api/, docs/): one owner per lane, no shared files, main merges. Record lanes in spec.md ## Task DAG, enforced by lane-lint. No overlap: overlapping edits stay single-lane.
+5. TDD: one failing test, then code, then refactor.
+6. Run fast checks: boot, type, lint, unit.
+7. Run E2E journeys plus objective UI asserts plus console plus network.
+8. Run contract diff plus perf smoke. Orchestrator passes intent verbatim: Human said: [exact quote] to each worker, no paraphrase. Subagent summary <=10 lines plus file:line cites, no builder reasoning passed.
+9. Review with 1 reviewer + 1 critic, rubric verdict per screenshot, top 1 to 3 polish items, rerun each finding. Bounded loops: max 3 review loops, 4th escalates to human with failure log. Record reviewers[] {area, fresh:true, approve:true} in results.json when 2+ voices used.
+10. Close evidence: 2 consecutive green proof runs (run IDs + timestamps in EVIDENCE), list risks plus unverified. Best-of-N: when automatic eval exists, run N=2-5 attempts in <projectDir>.best/1..N, pick winner by eval score via best-of-n.mjs, record winner: attempt N plus eval cmd in EVIDENCE.
+
+11. Messy-human handling (applies to every grill).
+    - Normalize then confirm: paraphrase typos/shorthand into canonical terms, write back, get explicit yes before locking. Never lock raw wording.
+    - Vague answers (whatever, u decide, idk) do not close the frontier. Pick the safer default, record as Assumption in RESEARCH fog plus DECISIONS, continue.
+    - Contradictions surface immediately: quote both answers, ask which wins, record winner plus loser as superseded in DECISIONS. No silent overwrite.
+    - Chaos delta only: after G0 lock, add-1/remove-1/contradict-1 re-grills the delta, bumps spec version, re-runs sha plus re-approval. No full restart, no silent scope creep.
+    - Lock needs frontier empty plus written-back yes, not a round count. Round 2 minimum still holds.
+12. G0 grill checklist (ask before lock).
+    - Headings: spec needs literal ## Problem, ## Users, ## Scope, ## Non-goals. Gate fails without them.
+    - Bounds: every bounded claim needs units plus min/max (MB, row count, timeout secs, dx/dy px, rule count). No bare bounded.
+    - Authz: every human action names who may do it (owner vs reviewer read-only). Auditor-fix vs view asked explicitly.
+    - Taste tokens at G0 for every app: fonts, palette, 1 ref per page. Blocklisted apps enforce the blocklist; others record a calm-neutral default with pairing rationale. Not deferred to G1.
+    - Non-goal override bar: a contradict-1 that flips a non-goal needs tradeoff plus budget re-estimate, not just human yes.
