@@ -14,6 +14,11 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
 
 ## Start
 
+0. Bootstrap state first. On attach to any project (real repos at project
+    root, not only eval fixtures): check `<projectDir>/.jstack/` for
+    STATUS.md, DECISIONS.md, RESEARCH.md plus `<projectDir>/EVIDENCE.md`.
+    Create any absent dir/file from `core/` templates immediately
+    (`status`, `decisions`, `research`, `evidence`), then continue.
 1. Resolve the `jstack` reference path. If none is registered, ask the user for the repo path.
 2. Read `AGENTS.md` there first, then the routing step below.
 3. Route the task (slice-loop step 0): bug goes single slice, separable work

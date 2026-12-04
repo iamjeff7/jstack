@@ -17,6 +17,20 @@ const proj = process.argv.slice(2).find((a) => !a.startsWith('--'));
 if (!proj) { console.error('usage: node gate-g0.mjs <projectDir> [--eval]'); process.exit(2); }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
+const stepZeroWant = [
+  ['.jstack/STATUS.md', path.join(proj, '.jstack', 'STATUS.md')],
+  ['.jstack/DECISIONS.md', path.join(proj, '.jstack', 'DECISIONS.md')],
+  ['.jstack/RESEARCH.md', path.join(proj, '.jstack', 'RESEARCH.md')],
+  ['EVIDENCE.md', path.join(proj, 'EVIDENCE.md')],
+];
+const stepZeroMissing = [];
+if (!fs.existsSync(path.join(proj, '.jstack'))) stepZeroMissing.push('.jstack/ dir');
+for (const [label, full] of stepZeroWant) if (!fs.existsSync(full)) stepZeroMissing.push(label);
+if (stepZeroMissing.length) {
+  const errors0 = stepZeroMissing.map((m) => `step-zero-state-missing: ${m} absent (SKILL.md Step 0: create .jstack/ state files from core/ templates on attach, before grilling)`);
+  console.log(JSON.stringify({ ok: false, errors: errors0 }, null, 2));
+  process.exit(1);
+}
 if (evalMode) {
   const real = fs.existsSync(proj) ? fs.realpathSync(proj) : path.resolve(proj);
   const evalRoot = fs.realpathSync(path.join(root, 'evals'));
