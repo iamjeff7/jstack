@@ -2,21 +2,24 @@
 /* Best-of-N. Picks winner across parallel worktree attempts by eval score. No deps.
  * Call when: spec.md has ## Task DAG with best-of-N, or manual N attempts needed.
  * Do not call: for single-slice work, or when no automatic eval exists (use council instead).
- * Usage: node scripts/best-of-n.mjs <projectDir> --eval "<cmd>" --n <N>
- * Reads proof/results.json per attempt dir <projectDir>.best/<i>/, plus EVIDENCE.md winner block.
+ * Usage: node scripts/best-of-n.mjs <projectDir> [--task <id>] --eval "<cmd>" --n <N>
+ * Reads proof/results.json per attempt dir <projectDir>.best/<task>/<i>/, plus EVIDENCE.md winner block.
  * Writes nothing except stdout JSON. Exit 0 winner found, 1 no winner.
  * Output: JSON { ok, n, winner, scores[] } on stdout.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
 
 const args = process.argv.slice(2);
-const proj = args.find((a) => !a.startsWith('--'));
+const projArg = firstPositional(args, ['task', 'project', 'eval', 'n']);
+const t = resolveTaskOrExit(projArg || process.cwd(), args);
+const proj = t.project;
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 if (!proj) { console.error('usage: node best-of-n.mjs <projectDir> --eval "<cmd>" --n <N>'); process.exit(2); }
 const evalCmd = opt('--eval') || 'eval cmd recorded in EVIDENCE.md';
 const n = Math.max(2, Math.min(5, parseInt(opt('--n') || '3', 10)));
-const base = path.join(proj + '.best');
+const base = t.legacy ? path.join(proj + '.best') : path.join(proj + '.best', t.id);
 const scores = [];
 const errors = [];
 if (!fs.existsSync(base)) errors.push(`missing attempts dir: ${base} (run N attempts in <projectDir>.best/1..N with proof/results.json each)`);
@@ -36,7 +39,7 @@ else {
 }
 const ranked = [...scores].filter((s) => typeof s.score === 'number').sort((a, b) => b.score - a.score);
 const winner = ranked.length && ranked[0].score > 0 ? ranked[0] : null;
-const evPath = path.join(proj, 'EVIDENCE.md');
+const evPath = t.evidencePath;
 if (fs.existsSync(evPath)) {
   const ev = fs.readFileSync(evPath, 'utf8');
   if (winner && !ev.includes(`winner: attempt ${winner.attempt}`)) errors.push(`EVIDENCE.md must record "winner: attempt ${winner.attempt}" plus eval cmd`);

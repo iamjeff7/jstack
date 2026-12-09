@@ -1,4 +1,4 @@
-# PLAN.md (per-project, lives in `.jstack/`, gitignored)
+# PLAN.md (per-task, lives in `<project>/.jstack/tasks/<id>/`, gitignored)
 
 G0 lock decomposes the spec into ordered tasks before any slice starts. Gate `scripts/gate-g0.mjs` fails any task with no Done line.
 

@@ -2,25 +2,30 @@
 /* Proof lint. Mechanical checks on a finished proof, no servers needed.
  * Call when: proof/results.json exists and screenshots need cross-checking.
  * Do not call: before a proof run exists, or to judge visual taste, that is reviewer work.
- * Usage: node scripts/proof-lint.mjs <projectDir>
- * Reads proof/results.json plus EVIDENCE.md. Writes nothing. Exit 0 clean.
+ * Usage: node scripts/proof-lint.mjs <projectDir> [--task <id>]
+ * Reads task proof/results.json plus EVIDENCE.md. Writes nothing. Exit 0 clean.
  * Output: JSON { ok, shots, errors[] } on stdout.
  * Also checks optional evaluator blocks when present: loops/escalated, reviewers[], winner{}.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
 
-const proj = process.argv[2];
-if (!proj) { console.error('usage: node proof-lint.mjs <projectDir>'); process.exit(2); }
+const argv = process.argv.slice(2);
+const projArg = firstPositional(argv, ['task', 'project']);
+if (!projArg) { console.error('usage: node proof-lint.mjs <projectDir> [--task <id>]'); process.exit(2); }
+const t = resolveTaskOrExit(projArg, argv);
+const proj = t.project;
 const errors = [];
-const proofDir = path.join(proj, 'proof');
+const proofDir = t.proofDir;
 const resultsPath = path.join(proofDir, 'results.json');
+const artifact = (f) => [t.stateDir, proj].map((base) => path.resolve(base, f)).find((p) => fs.existsSync(p)) || null;
 if (!fs.existsSync(resultsPath)) { console.log(JSON.stringify({ ok: false, errors: ['missing results.json'] })); process.exit(1); }
 const results = JSON.parse(fs.readFileSync(resultsPath, 'utf8'));
 const shots = results.shots || {};
 const files = Array.isArray(shots) ? shots.map((s) => s.file) : Object.keys(shots);
 for (const f of files) {
-  if (!fs.existsSync(path.join(proj, f))) errors.push(`missing file: ${f}`);
+  if (!artifact(f)) errors.push(`missing file: ${f}`);
 }
 // sequential NN per viewport folder
 const byVp = {};
@@ -37,7 +42,7 @@ for (const vp of ['1440', '768', '390']) {
   if (!(byVp[vp] && byVp[vp].length > 0)) errors.push(`missing viewport ${vp}: proof needs shots/1440/, shots/768/, shots/390/ with at least 1 shot each (see design/ui-proof.md section A)`);
 }
 // EVIDENCE cross-check
-const evPath = path.join(proj, 'EVIDENCE.md');
+const evPath = t.evidencePath;
 if (fs.existsSync(evPath)) {
   const ev = fs.readFileSync(evPath, 'utf8');
   for (const f of files) {

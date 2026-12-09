@@ -1,4 +1,4 @@
-# PROGRESS.md (per-project, lives in `evals/fixtures/<app>/.jstack/`, gitignored)
+# PROGRESS.md (per-task, lives in `<project>/.jstack/tasks/<id>/`, gitignored)
 
 Reset-safe tracker. Fresh session reads active cycle plus STATUS.md plus PLAN.md map. History stays, never rewritten.
 
@@ -8,7 +8,7 @@ One `## YYYY-MM-DD TASK-NAME` section per task. Append new cycles at bottom. Nev
 
 - DONE: finished steps with run ID plus timestamp.
 - DECISION: pointer only, detail lives in DECISIONS.md.
-- BLOCKED: what stops progress, owner if any.
+- BLOCKED: <what stops progress, owner if any>.
 - NEXT: exact next action with command and done-signal.
 
 ## Verify

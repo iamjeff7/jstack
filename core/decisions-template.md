@@ -1,4 +1,4 @@
-# DECISIONS.md (per-project, lives in `evals/fixtures/<app>/.jstack/`, gitignored)
+# DECISIONS.md (project-level, lives in `<project>/.jstack/`, gitignored)
 
 Why log. Progress says how far, this says why. Gate requires this file at G0.
 
