@@ -10,7 +10,7 @@
 - Time accepts `5am`, `5:30pm`, `05:00`, `2026-12-04T05:00`. Bare times roll to next day if past.
 - Both flags combine: whichever hits first stops. `--until` alone loops until the deadline.
 - Script is the checker: gate (G0 plus lane plus proof) plus G3 (EVIDENCE) plus mine plus curate per loop.
-- Records per-loop JSON under `<project>/.jstack/eval-runs/`. Curate archives small deltas with `--apply`.
+- Records per-loop JSON under the task's `eval-runs/`. Curate archives small deltas with `--apply`.
 
 ## One loop (drive to green)
 
@@ -32,7 +32,7 @@ Each loop the agent does, in order:
 
 ## Self-improvement lane
 
-- Script never edits core, scripts, or playbooks. It only archives to `.jstack/archive/`.
+- Script never edits core, scripts, or playbooks. It only archives to `.jstack/archive/deltas/`.
 - Human promotes in the morning: green eval does not equal green framework.
 - Eval lane signs as `eval-harness` only under `evals/`. Prod stays human-approved.
 - Record cost honesty: tokens plus wall-clock per loop in the report, baseline vs jstack when claiming value.

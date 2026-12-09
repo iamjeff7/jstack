@@ -50,11 +50,12 @@ Claude Code:
 ```
 
 Same flow either way: grill, spec, build, proof, evidence against the
-current repo. Project state (`.jstack/`, `spec.md`, `EVIDENCE.md`) lives in
-the repo, never in jstack. The `/` vs `@` difference is just how each
-harness invokes skills.
+current repo. Project state (`.jstack/tasks/<id>/`, `STATUS.md`, `DECISIONS.md`)
+lives in the repo, never in jstack. Legacy flat state (`spec.md`, `EVIDENCE.md`
+at root) migrates with `jstack migrate`. The `/` vs `@` difference is just how
+each harness invokes skills.
 
 ## Rule
 
 The agent reads jstack, never writes it. Framework changes promote through
-`.jstack/archive/` plus morning review only.
+`.jstack/archive/deltas/` plus morning review only.

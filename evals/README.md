@@ -30,7 +30,7 @@ Eval lane differs because blast radius is zero:
 
 - `node scripts/jstack.mjs eval <dir> --loops 10 --apply` — ten G0-G3 cycles with self-improvement archived.
 - `node scripts/jstack.mjs eval <dir> --until 5am --apply` — until 5am local, whichever stop hits first when combined.
-- Each loop: gate (G0 plus lane plus proof) plus G3 EVIDENCE check plus `mine` plus `curate`. Per-loop JSON lands in `<dir>/.jstack/eval-runs/`.
+- Each loop: gate (G0 plus lane plus proof) plus G3 EVIDENCE check plus `mine` plus `curate`. Per-loop JSON lands in `.jstack/tasks/<id>/eval-runs/` (flat `.jstack/eval-runs/` for legacy projects).
 - Agent drives to green between checks per `playbooks/eval-loop.md`. Script never promotes to core or playbooks; morning review does.
 
 ## Scoring protocol (baseline, frozen prompts, failure log)
