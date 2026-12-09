@@ -1,2 +1,5 @@
 # runtime work state (per-project reset-safe trackers, hidden dirs)
 .jstack/
+
+# fixture projects are runtime workspaces, committed inputs stay tracked
+evals/fixtures/*/
