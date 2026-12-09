@@ -16,3 +16,7 @@ Graduate an entry to a full ADR only when all three hold: hard to reverse, surpr
 - Conflict: FIRST answer quote vs SECOND answer quote, winner named, loser marked superseded.
 - Assumption: vague reply quote, safer default picked, why safer.
 - Spec delta: version bump, sha re-run, re-approval date.
+
+## Supersession schema
+- Date plus moved artifact: old value, new value, why it moved. Mirrored in EVIDENCE.md.
+- Use when a fix moves a hand-checked fixture or baseline number, so later work does not chase a stale number.

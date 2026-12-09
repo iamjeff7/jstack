@@ -31,6 +31,7 @@ Fixtures live under `evals/fixtures/<app>/.jstack/`; real-repo work lives at tha
 - builders/, stacks/ — role slices, load only yours.
 - metrics/targets.md — pass thresholds.
 - references/skill-map.md — public skills per phase, pin rule, install list.
+- references/visuals.md — canvas, diagram, axis, overlay rules.
 - TECHNIQUES.md — generated index, do not hand edit.
 
 ## Rules

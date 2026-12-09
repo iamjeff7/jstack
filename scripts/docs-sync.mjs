@@ -49,6 +49,7 @@ const TECHNIQUES = [
   { concept: 'Failure miner: diagnose from traces', source: 'RSI survey Diagnose + ACE Reflector', home: 'scripts/failure-mine.mjs', check: 'mine outputs <=3 findings, no mutation' },
   { concept: 'Bounded RSI archive plus curator', source: 'DGM archive + ACE Curator', home: 'scripts/curate.mjs', check: 'delta <=10 lines, archive only with Approval, morning review promotes' },
   { concept: 'Self-improve loop per repo', source: 'RSI L4 bounded + brownfield restraint', home: 'playbooks/self-improve.md', check: 'overlay first, 2 greens plus human promote, no self-approval' },
+  { concept: 'Visual proof: fixed geometry, real structure', source: 'Practice: canvas, diagram, chart proof', home: 'references/visuals.md', check: 'ui-proof section A asserts plus builder self-verify plus orchestrator measure' },
 ];
 
 function render() {
