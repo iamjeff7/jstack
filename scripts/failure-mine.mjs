@@ -27,7 +27,8 @@ if (resultsRaw) {
     const asserts = r.asserts;
     if (!asserts) push('missing asserts block', 'proof run omitted asserts', 'design/ui-proof.md', 'Require asserts block before reviewer pass.');
     else {
-      if (asserts.overflowOk !== true) push('overflow assert false', 'layout overflow in shots', 'design/ui-proof.md', 'Fix overflow, rerun asserts before review.');
+      const ov = asserts.overflow || {};
+      if (!(ov['1440'] === true && ov['768'] === true && ov['390'] === true)) push('overflow assert false', 'layout overflow in shots', 'design/ui-proof.md', 'Fix overflow at 1440/768/390, rerun asserts before review.');
       if ((asserts.consoleErrors || []).length > 0) push('console errors present', String(asserts.consoleErrors.slice(0, 2).join('; ')).slice(0, 120), 'playbooks/slice-loop.md', 'Clear console errors, rerun journey.');
       if ((asserts.netFailures || []).length > 0) push('network failures present', String(asserts.netFailures.slice(0, 2).join('; ')).slice(0, 120), 'playbooks/slice-loop.md', 'Fix net failures, rerun journey.');
     }

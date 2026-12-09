@@ -23,6 +23,7 @@
 
 ## A. Objective DOM and style assertions, Playwright, no guesswork
 - Assert `document.scrollingElement.scrollWidth <= window.innerWidth` at 1440, 768, 390.
+- Record it per viewport as `asserts.overflow: {"1440": true, "768": true, "390": true}` in `proof/results.json`; the old global `overflowOk` boolean no longer passes proof-lint.
 - Assert each scroll container too, not only document.
 - Assert computed `fontFamily`, `fontSize`, `lineHeight` on body, headings, inputs, buttons.
 - Assert contrast plus surface separation on muted labels, badges, inputs.
@@ -31,6 +32,7 @@
 - Seed realistic fixtures: long names, long emails, 200 char titles, empty lists, error banners.
 - Cover states: loading, empty, error, success, disabled, hover, `:focus-visible`, open dialog.
 - Capture 1440, 768, 390 in normal data plus dense data.
+- Enforcement is mechanical: proof-lint fails a proof missing any of the three viewports, and gate fails a project with no `proof/results.json` unless `spec.md` records `no-ui-proof: true` plus a `no-ui-proof-reason`.
 - Main page views capture full page. State shots (dialog, focus, hover, loading, error, empty) stay viewport.
 - Forms capture full page plus one scrolled shot showing below-fold fields.
 - Script each state open, assert element visible, then capture.

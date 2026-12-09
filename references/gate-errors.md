@@ -6,6 +6,9 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `spec.md must cite research` → add `Based on .jstack/RESEARCH.md <sha>` line to spec.md.
 - `spec.md omits:` → spec.md lacks a required heading, see evals/fixtures/issuebench/spec.md shape.
 - `missing .jstack/DECISIONS.md` → core/decisions-template.md, then write the file.
+- `missing .jstack/PLAN.md` → core/plan-template.md, then write the file.
+- `plan-task-missing-done` → give the named PLAN.md task a Done line with testable criteria plus Proof, then rerun.
+- `step-zero-state-missing` → SKILL.md Step 0, create the named file from its core/ template, then rerun.
 - `Approval omits` → run `node scripts/jstack.mjs sha <projectDir>`, paste hashes into Approval.
 - `hash stale` → file changed after approval. Re-run sha, re-approve, record in DECISIONS.md.
 - `By: must name a real human` → agent self-approval attempt or placeholder. Human pastes the Approval block.

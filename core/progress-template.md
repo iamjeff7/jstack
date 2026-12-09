@@ -1,6 +1,6 @@
 # PROGRESS.md (per-project, lives in `evals/fixtures/<app>/.jstack/`, gitignored)
 
-Reset-safe tracker. Fresh session reads active cycle plus STATUS.md. History stays, never rewritten.
+Reset-safe tracker. Fresh session reads active cycle plus STATUS.md plus PLAN.md map. History stays, never rewritten.
 
 ## Cycle format
 

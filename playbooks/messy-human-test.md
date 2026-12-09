@@ -8,7 +8,7 @@ Paste this to run the full messy-human vs jstack test on 3 apps in parallel.
 - Wipe `jstack/evals/fixtures/issuebench`, `forkbench`, `billbench` clean.
 - Resolve models first: `node scripts/models-resolve.mjs --write evals/<run>/model-pin.json`. Record host plus builder plus messy pin. Env override wins (`EVAL_BUILDER_MODEL`, `EVAL_MESSY_MODEL`).
 - Spawn 3 builders on pinned builder model, 1 per app.
-- Builder prompt: start one agent per app and activate JSTACK. Bootstrap must read repo AGENTS.md, project AGENTS.md, .jstack/STATUS.md, active PROGRESS cycle plus DECISIONS. Tech stack: React frontend, .NET 10 API, SQLite. TanStack with Zustand only if necessary. Tech stack: React frontend, .NET 10 API, SQLite. TanStack with Zustand only if necessary.
+- Builder prompt: start one agent per app and activate JSTACK. Bootstrap must read repo AGENTS.md, project AGENTS.md, .jstack/STATUS.md, .jstack/PLAN.md map, active PROGRESS cycle plus DECISIONS. Tech stack: React frontend, .NET 10 API, SQLite. TanStack with Zustand only if necessary. Tech stack: React frontend, .NET 10 API, SQLite. TanStack with Zustand only if necessary.
 - Spawn 3 messy humans on pinned messy model, 1 per app. Cheapest or free per policy.
 - Messy persona: non-native English, ADHD, typos, weak prompting, short scattered messages.
 

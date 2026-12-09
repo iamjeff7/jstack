@@ -19,7 +19,7 @@ G0-SPEC research approved before spec locks. G1-BUILD boot plus type plus lint p
 
 ## State files
 
-Per project in `evals/fixtures/<app>/.jstack/`: STATUS.md (read first), PROGRESS.md (active cycle), DECISIONS.md, RESEARCH.md (gate input). Templates in core/. Never edit archive cycles.
+Per project in `evals/fixtures/<app>/.jstack/`: STATUS.md (read first), PROGRESS.md (active cycle), DECISIONS.md, RESEARCH.md (gate input), PLAN.md (G0 task map). Templates in core/. Never edit archive cycles.
 Fixtures live under `evals/fixtures/<app>/.jstack/`; real-repo work lives at that repo's root `.jstack/` (plus `EVIDENCE.md` at root); the SKILL.md step-zero rule covers both.
 
 ## Docs map

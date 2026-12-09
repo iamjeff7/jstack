@@ -27,7 +27,8 @@ else {
     try {
       const r = JSON.parse(fs.readFileSync(rp, 'utf8'));
       const asserts = r.asserts || {};
-      const clean = asserts.overflowOk === true && (asserts.consoleErrors || []).length === 0 && (asserts.netFailures || []).length === 0;
+      const ov = asserts.overflow || {};
+      const clean = ov['1440'] === true && ov['768'] === true && ov['390'] === true && (asserts.consoleErrors || []).length === 0 && (asserts.netFailures || []).length === 0;
       const score = typeof r.score === 'number' ? r.score : (clean ? 1 : 0);
       scores.push({ attempt: i, ok: clean, score });
     } catch (e) { scores.push({ attempt: i, ok: false, reason: 'unparseable results.json' }); }
