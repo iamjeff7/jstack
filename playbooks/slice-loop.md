@@ -2,7 +2,7 @@
 
 > Use when: starting, slicing, or closing any build work. The master loop.
 
-0. Route task type before grilling: bug->single slice | separable parts->parallel lanes (## Task DAG) | no automatic eval->council of models | large change->super team loop (council + builder/verifier + specialists). Record route in DECISIONS.md.
+0. Route task type before grilling: bug->single slice | separable parts->parallel lanes (## Task DAG) | interrupt or unrelated fix while a main task runs->side task in its own worktree (`jstack task start <dir> --side --from-prompt "<ask>"`), main task untouched | no automatic eval->council of models | large change->super team loop (council + builder/verifier + specialists). Record route in DECISIONS.md.
 
 1. Grill intent in frontier rounds until no open branch: each round asks only questions answerable now, max 3 short questions, each with a recommended answer. Minimum 2 rounds. Round 2 must challenge round 1 answers with 1 adversarial check (tradeoff, non-goal, or edge case the human missed).
    Facts come from subagents (code, docs, tools), never from the human. Decisions belong to the human: ask each, then wait.

@@ -7,6 +7,8 @@ Router for agents. Framework source plus docs. Human overview stays in VISION.md
 All checks run through one dispatcher. Prefer it over calling scripts directly.
 
 - `node scripts/jstack.mjs gate <projectDir>` — full gate: research, spec, proof.
+- `node scripts/jstack.mjs task start <projectDir> --from-prompt "<ask>" [--side]` — create an auto-named task; `--side` runs in its own git worktree.
+- `node scripts/jstack.mjs next [--run]` — the one next command; `--run` executes only read-only steps.
 - `node scripts/jstack.mjs eval <projectDir> --loops <N> | --until <time> [--apply]` — loop G0-G3 plus mine plus curate until count or deadline. See playbooks/eval-loop.md.
 - `node scripts/jstack.mjs gate0 <projectDir>` — G0 only: research plus spec.
 - `node scripts/jstack.mjs proof <projectDir>` — proof lint, needs proof/results.json.
@@ -19,8 +21,8 @@ G0-SPEC research approved before spec locks. G1-BUILD boot plus type plus lint p
 
 ## State files
 
-Per project in `evals/fixtures/<app>/.jstack/`: STATUS.md (read first), PROGRESS.md (active cycle), DECISIONS.md, RESEARCH.md (gate input), PLAN.md (G0 task map). Templates in core/. Never edit archive cycles.
-Fixtures live under `evals/fixtures/<app>/.jstack/`; real-repo work lives at that repo's root `.jstack/` (plus `EVIDENCE.md` at root); the SKILL.md step-zero rule covers both.
+Per task in `<project>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md (gate input), PLAN.md (G0 task map), PROGRESS.md (active cycle), spec.md, EVIDENCE.md, proof/. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
+Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>"`), never asked of the human. Legacy flat projects resolve as task `legacy`; run `jstack migrate <dir> --apply`. Every command prints a `next:` suggestion; relay it.
 
 ## Docs map
 

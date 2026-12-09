@@ -14,11 +14,12 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
 
 ## Start
 
-0. Bootstrap state first. On attach to any project (real repos at project
-    root, not only eval fixtures): check `<projectDir>/.jstack/` for
-    STATUS.md, DECISIONS.md, RESEARCH.md, PLAN.md plus `<projectDir>/EVIDENCE.md`.
-    Create any absent dir/file from `core/` templates immediately
-    (`status`, `decisions`, `research`, `plan`, `evidence`), then continue.
+0. Bootstrap state first. On attach to any project:
+    - Run `node <jstack>/scripts/jstack.mjs task list <projectDir>`. If no task exists, derive a slug from the human's ask yourself and run `task start <projectDir> --from-prompt "<verbatim ask>"`. Never ask the human to name a task.
+    - State lives in `<projectDir>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, spec.md, EVIDENCE.md, proof/. Project-level: STATUS.md (active task table) and DECISIONS.md. Legacy flat layout resolves as task `legacy`; migrate with `jstack migrate`.
+    - Side task: code edits happen in the worktree, jstack state stays in the main project. Run jstack with the main project path, or load env from `task env <id>`.
+    - Create any absent dir/file from `core/` templates (`task template <name>`), then continue.
+    - After every jstack command, relay its `next:` line as the next action. Silent suggestions are a bug.
 1. Resolve the `jstack` reference path. If none is registered, ask the user for the repo path.
 2. Read `AGENTS.md` there first, then the routing step below.
 3. Route the task (slice-loop step 0): bug goes single slice, separable work

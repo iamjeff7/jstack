@@ -2,11 +2,14 @@
 
 Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 
-- `missing .jstack/RESEARCH.md` → core/research-template.md, then write the file.
-- `spec.md must cite research` → add `Based on .jstack/RESEARCH.md <sha>` line to spec.md.
+- `missing RESEARCH.md` → core/research-template.md, then write the file (or `jstack task template <dir> --template research`).
+- `spec.md must cite research` → add `Based on RESEARCH.md <sha>` line to spec.md, sha from `jstack sha`.
 - `spec.md omits:` → spec.md lacks a required heading, see evals/fixtures/issuebench/spec.md shape.
-- `missing .jstack/DECISIONS.md` → core/decisions-template.md, then write the file.
-- `missing .jstack/PLAN.md` → core/plan-template.md, then write the file.
+- `missing DECISIONS.md` → core/decisions-template.md, then write the file.
+- `missing PLAN.md` → core/plan-template.md, then write the file.
+- `multiple active tasks` → `jstack task list <dir>`, then add `--task <id>` to the command.
+- `owns overlap` or `declares no Owns` → set non-overlapping `Owns:` globs in each TASK.md, or run one in a `--side` worktree.
+- `task worktree has uncommitted changes` → commit in the worktree, or pass `--force` when abandoning.
 - `plan-task-missing-done` → give the named PLAN.md task a Done line with testable criteria plus Proof, then rerun.
 - `step-zero-state-missing` → SKILL.md Step 0, create the named file from its core/ template, then rerun.
 - `Approval omits` → run `node scripts/jstack.mjs sha <projectDir>`, paste hashes into Approval.
