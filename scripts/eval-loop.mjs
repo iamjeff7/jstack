@@ -6,13 +6,14 @@
  *   <time> accepts: 5am, 5:30pm, 05:00, 2026-12-04T05:00, 2026-12-04 05:00. Bare HH:MM rolls to next day if past.
  *   Lane is automatic: under evals/ the harness may approve fixtures (yes-eval), elsewhere only humans approve.
  *   --apply lets curate write one small file per finding under .jstack/archive/. Without it, dry-run only.
- * Reads gate.mjs (G0 plus lane plus proof), EVIDENCE.md (G3), failure-mine, curate. Writes per-loop JSON under .jstack/eval-runs/.
+ * Reads gate.mjs (G0 plus lane plus proof), EVIDENCE.md (G3), failure-mine, curate. Writes per-loop JSON under the task's eval-runs/.
  * Output: JSON { ok, project, loopsRun, stopReason, loops[] } on stdout. Exit 0 all loops green, 1 any red, 2 bad args.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,8 +32,11 @@ if (has('--help') || has('-h')) {
   process.exit(0);
 }
 
-const proj = args.find((a) => !a.startsWith('--'));
-if (!proj) { console.error('usage: node eval-loop.mjs <projectDir> [--loops N] [--until <time>] [--apply]'); process.exit(2); }
+const projArg = firstPositional(args, ['task', 'project', 'loops', 'until', 'finding']);
+if (!projArg) { console.error('usage: node eval-loop.mjs <projectDir> [--task <id>] [--loops N] [--until <time>] [--apply]'); process.exit(2); }
+const t = resolveTaskOrExit(projArg, args);
+const proj = t.project;
+const taskArgs = ['--task', t.id];
 
 let loopsReq = parseInt(opt('--loops') || '1', 10);
 if (!Number.isFinite(loopsReq) || loopsReq < 1) { console.error('--loops needs a positive integer'); process.exit(2); }
@@ -114,7 +118,7 @@ const runNode = (script, a) => {
 
 const checkG3 = () => {
   const errors = [];
-  const evPath = path.join(proj, 'EVIDENCE.md');
+  const evPath = t.evidencePath;
   if (!fs.existsSync(evPath)) errors.push('missing EVIDENCE.md (G3-DONE needs run IDs plus timestamps plus risks)');
   else {
     const ev = fs.readFileSync(evPath, 'utf8');
@@ -127,7 +131,7 @@ const checkG3 = () => {
   return { ok: errors.length === 0, errors };
 };
 
-const runsDir = path.join(proj, '.jstack', 'eval-runs');
+const runsDir = path.join(t.stateDir, 'eval-runs');
 fs.mkdirSync(runsDir, { recursive: true });
 
 const loops = [];
@@ -137,16 +141,16 @@ let ok = true;
 for (let i = 1; i <= loopsReq; i++) {
   if (deadline !== null && Date.now() >= deadline) { stopReason = 'deadline'; break; }
   const loopStart = Date.now();
-  const gargs = [proj, ...(evalLane ? ['--eval'] : [])];
+  const gargs = [proj, ...taskArgs, ...(evalLane ? ['--eval'] : [])];
   const gate = runNode('gate.mjs', gargs);
   const gateOk = !!(gate.json && gate.json.ok);
   const g3 = checkG3();
   const g3ok = gateOk && g3.ok;
-  const mine = runNode('failure-mine.mjs', [proj]);
+  const mine = runNode('failure-mine.mjs', [proj, ...taskArgs]);
   const findings = (mine.json && Array.isArray(mine.json.findings)) ? mine.json.findings : [];
   const curated = [];
   for (const f of findings.slice(0, 3)) {
-    const cargs = [proj, '--finding', JSON.stringify(f), ...(applyFlag ? ['--apply'] : []), ...(evalLane ? ['--eval'] : [])];
+    const cargs = [proj, '--finding', JSON.stringify(f), ...taskArgs, ...(applyFlag ? ['--apply'] : []), ...(evalLane ? ['--eval'] : [])];
     const c = runNode('curate.mjs', cargs);
     curated.push(c.json || { ok: false, raw: (c.raw || '').slice(0, 300) });
   }

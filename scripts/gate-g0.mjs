@@ -2,34 +2,40 @@
 /* G0 gate. Blocks spec lock until research exists and is approved. No deps.
  * Call when: starting or resuming project work, before any build step.
  * Do not call: for proofs or contracts, use gate or proof instead.
- * Usage: node scripts/gate-g0.mjs <projectDir> [--eval]
+ * Usage: node scripts/gate-g0.mjs <projectDir> [--task <id>] [--eval]
  * Eval lane: --eval allows Approval yes-eval by eval-harness, only under evals/. No flag means human lane only.
- * Reads .jstack/RESEARCH.md, spec.md, .jstack/DECISIONS.md. Writes nothing.
+ * Reads the active task's RESEARCH.md, spec.md, DECISIONS.md. Writes nothing.
  * Output: JSON { ok, errors[] } on stdout. Exit 0 pass, 1 fail.
  */
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { firstPositional, relTo, resolveCitePath, resolveTaskOrExit } from './lib/task.mjs';
 
-const evalMode = process.argv.includes('--eval');
-const proj = process.argv.slice(2).find((a) => !a.startsWith('--'));
-if (!proj) { console.error('usage: node gate-g0.mjs <projectDir> [--eval]'); process.exit(2); }
+const argv = process.argv.slice(2);
+const evalMode = argv.includes('--eval');
+const projArg = firstPositional(argv, ['task', 'project', 'eval']);
+if (!projArg) { console.error('usage: node gate-g0.mjs <projectDir> [--task <id>] [--eval]'); process.exit(2); }
+const t = resolveTaskOrExit(projArg, argv);
+const proj = t.project;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
+const label = (p) => relTo(proj, p);
 const stepZeroWant = [
-  ['.jstack/STATUS.md', path.join(proj, '.jstack', 'STATUS.md')],
-  ['.jstack/DECISIONS.md', path.join(proj, '.jstack', 'DECISIONS.md')],
-  ['.jstack/RESEARCH.md', path.join(proj, '.jstack', 'RESEARCH.md')],
-  ['.jstack/PLAN.md', path.join(proj, '.jstack', 'PLAN.md')],
-  ['EVIDENCE.md', path.join(proj, 'EVIDENCE.md')],
+  [label(t.statusPath), t.statusPath],
+  [label(t.decisionsPath), t.decisionsPath],
+  [label(t.researchPath), t.researchPath],
+  [label(t.planPath), t.planPath],
+  [label(t.evidencePath), t.evidencePath],
 ];
 const stepZeroMissing = [];
+if (!t.legacy) stepZeroWant.unshift([label(t.taskFile), t.taskFile]);
 if (!fs.existsSync(path.join(proj, '.jstack'))) stepZeroMissing.push('.jstack/ dir');
 for (const [label, full] of stepZeroWant) if (!fs.existsSync(full)) stepZeroMissing.push(label);
 if (stepZeroMissing.length) {
   const errors0 = stepZeroMissing.map((m) => `step-zero-state-missing: ${m} absent (SKILL.md Step 0: create .jstack/ state files from core/ templates on attach, before grilling)`);
-  console.log(JSON.stringify({ ok: false, errors: errors0 }, null, 2));
+  console.log(JSON.stringify({ ok: false, task: t.id, errors: errors0 }, null, 2));
   process.exit(1);
 }
 if (evalMode) {
@@ -54,32 +60,20 @@ const hasMeat = (body) => {
   if ((body.match(/[A-Za-z0-9]/g) || []).length >= 20) return true;
   return body.split('\n').some((l) => /^\s*[-*]\s+\S/.test(l) && (l.match(/[A-Za-z0-9]/g) || []).length >= 10);
 };
-const resolveCite = (f) => {
-  const inProj = path.join(proj, f);
-  if (fs.existsSync(inProj)) {
-    const real = fs.realpathSync(inProj);
-    if (real === fs.realpathSync(proj) || real.startsWith(fs.realpathSync(proj) + path.sep)) return real;
-    return null;
-  }
-  const inRoot = path.join(root, f);
-  if (!fs.existsSync(inRoot)) return null;
-  const rel = path.relative(root, fs.realpathSync(inRoot));
-  if (/^(core|scripts|playbooks|design|builders|stacks|metrics|guides|references)[\\/]/.test(rel)) return path.join(root, f);
-  return null;
-};
+const resolveCite = (f) => resolveCitePath(proj, t.workDir, root, f);
 
-const researchPath = path.join(proj, '.jstack', 'RESEARCH.md');
-const specPath = path.join(proj, 'spec.md');
-const decisionsPath = path.join(proj, '.jstack', 'DECISIONS.md');
-const planPath = path.join(proj, '.jstack', 'PLAN.md');
+const researchPath = t.researchPath;
+const specPath = t.specPath;
+const decisionsPath = t.decisionsPath;
+const planPath = t.planPath;
 const research = read(researchPath);
 const spec = read(specPath);
 const decisions = read(decisionsPath);
 const plan = read(planPath);
 
-if (!research) errors.push('missing .jstack/RESEARCH.md (copy core/research-template.md)');
+if (!research) errors.push('missing RESEARCH.md (copy core/research-template.md)');
 if (!spec) errors.push('missing spec.md');
-if (!decisions) errors.push('missing .jstack/DECISIONS.md (copy core/decisions-template.md)');
+if (!decisions) errors.push('missing DECISIONS.md (copy core/decisions-template.md)');
 
 const needResearch = ['## Destination', '## Goal', '## Codebase map', '## Source versions', '## Flow', '## Files touched', '## Terms', '## Alternatives rejected', '## Risks', '## Test plan', '## Not yet specified (fog)', '## Out of scope', '## Approval'];
 let cites = [];
@@ -87,38 +81,38 @@ if (research) {
   const clean = stripMarkup(research);
   for (const h of needResearch) {
     const body = sectionBody(clean, h);
-    if (body === null) errors.push(`.jstack/RESEARCH.md omits: ${h}`);
-    else if (!hasMeat(body)) errors.push(`.jstack/RESEARCH.md section empty: ${h}`);
+    if (body === null) errors.push(`RESEARCH.md omits: ${h}`);
+    else if (!hasMeat(body)) errors.push(`RESEARCH.md section empty: ${h}`);
   }
   cites = [...new Set(clean.match(/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+:\d+/g) || [])];
-  if (cites.length < 3) errors.push(`.jstack/RESEARCH.md needs >=3 distinct file:line cites, found ${cites.length}`);
+  if (cites.length < 3) errors.push(`RESEARCH.md needs >=3 distinct file:line cites, found ${cites.length}`);
   for (const c of cites.slice(0, 8)) {
     const f = c.replace(/:\d+$/, '');
     const n = parseInt(c.replace(/^.*:/, ''), 10);
     const real = resolveCite(f);
-    if (!real) { errors.push(`.jstack/RESEARCH.md cite resolves nowhere: ${c}`); continue; }
+    if (!real) { errors.push(`RESEARCH.md cite resolves nowhere: ${c}`); continue; }
     const lines = fs.readFileSync(real, 'utf8').split('\n').length;
-    if (!(n >= 1 && n <= lines)) errors.push(`.jstack/RESEARCH.md cite line out of range: ${c} (file has ${lines})`);
+    if (!(n >= 1 && n <= lines)) errors.push(`RESEARCH.md cite line out of range: ${c} (file has ${lines})`);
   }
   const approval = sectionBody(clean, '## Approval') || '';
   if (!evalMode) {
-    if (!/^Approved:\s*yes\s*$/m.test(approval)) errors.push('.jstack/RESEARCH.md needs Approval: yes inside ## Approval');
+    if (!/^Approved:\s*yes\s*$/m.test(approval)) errors.push('RESEARCH.md needs Approval: yes inside ## Approval');
     if (/^Approved:\s*yes-eval/m.test(approval)) errors.push('yes-eval needs --eval flag, rerun gate0 with --eval under evals/');
   } else {
-    if (!/^Approved:\s*yes-eval\s*$/m.test(approval)) errors.push('.jstack/RESEARCH.md needs Approval: yes-eval inside ## Approval for --eval runs');
+    if (!/^Approved:\s*yes-eval\s*$/m.test(approval)) errors.push('RESEARCH.md needs Approval: yes-eval inside ## Approval for --eval runs');
     if (/^Approved:\s*yes\s*$/m.test(approval)) errors.push('human Approval: yes cannot pass with --eval, use yes-eval signed by eval-harness');
   }
   const dm = approval.match(/^Date:\s*(\d{4})-(\d{2})-(\d{2})\.?\s*$/m);
-  if (!dm) errors.push('.jstack/RESEARCH.md needs Date: YYYY-MM-DD line inside ## Approval');
+  if (!dm) errors.push('RESEARCH.md needs Date: YYYY-MM-DD line inside ## Approval');
   else {
-    const t = Date.UTC(+dm[1], +dm[2] - 1, +dm[3]);
+    const stamp = Date.UTC(+dm[1], +dm[2] - 1, +dm[3]);
     const now = Date.now();
-    if (Number.isNaN(t) || t < Date.UTC(2020, 0, 1) || t > now + 86400000) errors.push('.jstack/RESEARCH.md Date is not a real past date');
+    if (Number.isNaN(stamp) || stamp < Date.UTC(2020, 0, 1) || stamp > now + 86400000) errors.push('RESEARCH.md Date is not a real past date');
   }
   const by = approval.match(/^By:\s*(.+?)\s*$/m);
   const deny = /^(agent|ai|bot|Muse|robot|assistant|tester|test|none|tbd|todo|human|john|jane)$/i;
   if (!evalMode) {
-    if (!by || !by[1].trim()) errors.push('.jstack/RESEARCH.md needs By: human name inside ## Approval');
+    if (!by || !by[1].trim()) errors.push('RESEARCH.md needs By: human name inside ## Approval');
     else {
       const words = by[1].replace(/[.]+$/, '').trim().split(/\s+/);
       if (words.length < 2) errors.push('By: must name a real human with first plus last name');
@@ -127,19 +121,19 @@ if (research) {
   } else {
     if (!by || by[1].trim().toLowerCase() !== 'eval-harness') errors.push('By: must be eval-harness in --eval lane, never a human name');
     const del = approval.match(/^Delegated-by:\s*(.+?)\s*$/m);
-    if (!del || !del[1].trim()) errors.push('.jstack/RESEARCH.md needs Delegated-by: human name inside ## Approval for --eval runs');
+    if (!del || !del[1].trim()) errors.push('RESEARCH.md needs Delegated-by: human name inside ## Approval for --eval runs');
     else {
       const words = del[1].replace(/[.]+$/, '').trim().split(/\s+/);
       if (words.length < 2) errors.push('Delegated-by: must name a real human with first plus last name');
       else if (words.some((w) => deny.test(w))) errors.push('Delegated-by: must name a real human, harness cannot invent one');
     }
     const wm = approval.match(/^Window:\s*(\d{4})-(\d{2})-(\d{2})\.?\s*$/m);
-    if (!wm) errors.push('.jstack/RESEARCH.md needs Window: YYYY-MM-DD line inside ## Approval for --eval runs');
+    if (!wm) errors.push('RESEARCH.md needs Window: YYYY-MM-DD line inside ## Approval for --eval runs');
     else {
-      const t = Date.UTC(+wm[1], +wm[2] - 1, +wm[3]);
+      const stamp = Date.UTC(+wm[1], +wm[2] - 1, +wm[3]);
       const now = Date.now();
-      if (Number.isNaN(t) || t < Date.UTC(2020, 0, 1) || t > now + 86400000) errors.push('.jstack/RESEARCH.md Window is not a real past date');
-      else if (now - t > 7 * 86400000) errors.push('.jstack/RESEARCH.md Window expired, re-delegate within 7 days');
+      if (Number.isNaN(stamp) || stamp < Date.UTC(2020, 0, 1) || stamp > now + 86400000) errors.push('RESEARCH.md Window is not a real past date');
+      else if (now - stamp > 7 * 86400000) errors.push('RESEARCH.md Window expired, re-delegate within 7 days');
     }
   }
 }
@@ -162,24 +156,24 @@ if (spec) {
   if (ng === null) errors.push('spec.md needs a literal ## Non-goals section');
   else if (!hasMeat(ng)) errors.push('spec.md ## Non-goals needs at least one bullet');
   const m = cleanSpec.match(/(?:RESEARCH:\s*|RESEARCH\.md\s+)([0-9a-f]{12})/i);
-  if (!m) errors.push('spec.md must cite research hash (add line: Based on .jstack/RESEARCH.md <12hex>)');
+  if (!m) errors.push('spec.md must cite research hash (add line: Based on RESEARCH.md <12hex>)');
   else if (research && fs.existsSync(researchPath) && m[1].toLowerCase() !== short(researchPath).toLowerCase()) errors.push(`spec research hash differs from RESEARCH.md file hash ${short(researchPath)}`);
 }
 
 if (decisions) {
   const body = sectionBody(stripMarkup(decisions), '## Decisions');
-  if (body === null) errors.push('.jstack/DECISIONS.md omits: ## Decisions');
-  else if (!hasMeat(body) && !/None recorded yet/.test(body)) errors.push('.jstack/DECISIONS.md ## Decisions is empty');
+  if (body === null) errors.push('DECISIONS.md omits: ## Decisions');
+  else if (!hasMeat(body) && !/None recorded yet/.test(body)) errors.push('DECISIONS.md ## Decisions is empty');
   const exp = body && body.match(/expires (\d{4}-\d{2}-\d{2})/);
-  if (exp && Date.UTC(+exp[1].slice(0, 4), +exp[1].slice(5, 7) - 1, +exp[1].slice(8, 10)) < Date.now()) errors.push('.jstack/DECISIONS.md seed expired, record the first real decision');
+  if (exp && Date.UTC(+exp[1].slice(0, 4), +exp[1].slice(5, 7) - 1, +exp[1].slice(8, 10)) < Date.now()) errors.push('DECISIONS.md seed expired, record the first real decision');
   const mentionsChaos = body && /chaos|contradict|superseded|delta|re-grill|revised|changed mind|going with|instead|override|first said|later said|flip/i.test(body);
   if (mentionsChaos) {
-    if (!/winner/i.test(body)) errors.push('.jstack/DECISIONS.md chaos entry needs winner (which answer wins)');
-    if (!/superseded|loser/i.test(body)) errors.push('.jstack/DECISIONS.md chaos entry needs superseded loser');
-    if (!/assumption|safer default/i.test(body)) errors.push('.jstack/DECISIONS.md chaos entry needs assumption plus safer default');
+    if (!/winner/i.test(body)) errors.push('DECISIONS.md chaos entry needs winner (which answer wins)');
+    if (!/superseded|loser/i.test(body)) errors.push('DECISIONS.md chaos entry needs superseded loser');
+    if (!/assumption|safer default/i.test(body)) errors.push('DECISIONS.md chaos entry needs assumption plus safer default');
     const mentionsScopeFlip = /non-goal|out of scope|not in scope|override|auto-merge|multi-product/i.test(body);
-    if (mentionsScopeFlip && !/tradeoff/i.test(body)) errors.push('.jstack/DECISIONS.md non-goal flip needs tradeoff recorded');
-    if (mentionsScopeFlip && !/budget|re-estimate/i.test(body)) errors.push('.jstack/DECISIONS.md non-goal flip needs budget re-estimate');
+    if (mentionsScopeFlip && !/tradeoff/i.test(body)) errors.push('DECISIONS.md non-goal flip needs tradeoff recorded');
+    if (mentionsScopeFlip && !/budget|re-estimate/i.test(body)) errors.push('DECISIONS.md non-goal flip needs budget re-estimate');
   }
 }
 
@@ -216,5 +210,5 @@ if (plan) {
   }
 }
 
-console.log(JSON.stringify({ ok: errors.length === 0, errors }, null, 2));
+console.log(JSON.stringify({ ok: errors.length === 0, task: t.id, paths: { spec: label(specPath), research: label(researchPath), plan: label(planPath), decisions: label(decisionsPath), evidence: label(t.evidencePath) }, errors }, null, 2));
 process.exit(errors.length ? 1 : 0);

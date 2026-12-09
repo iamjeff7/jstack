@@ -2,15 +2,19 @@
 /* Failure miner. Diagnoses repeat signals from one project run. No deps.
  * Call when: gate or proof fails, or PROGRESS shows BLOCKED, or nightly review needs deltas.
  * Do not call: to fix code, this only diagnoses; use curate to archive a delta.
- * Usage: node scripts/failure-mine.mjs <projectDir>
- * Reads proof/results.json plus EVIDENCE.md plus .jstack/PROGRESS.md when present. Writes nothing.
+ * Usage: node scripts/failure-mine.mjs <projectDir> [--task <id>]
+ * Reads task proof/results.json plus EVIDENCE.md plus PROGRESS.md when present. Writes nothing.
  * Output: JSON { ok, findings[<=3] } on stdout. Exit 0 always unless bad args.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
-const proj = process.argv.slice(2).find((a) => !a.startsWith('--'));
-if (!proj) { console.error('usage: node failure-mine.mjs <projectDir>'); process.exit(2); }
+import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
+const argv = process.argv.slice(2);
+const projArg = firstPositional(argv, ['task', 'project']);
+if (!projArg) { console.error('usage: node failure-mine.mjs <projectDir> [--task <id>]'); process.exit(2); }
+const t = resolveTaskOrExit(projArg, argv);
+const proj = t.project;
 
 const read = (p) => fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
 const findings = [];
@@ -19,7 +23,7 @@ const push = (signal, cause, playbook, delta) => {
   findings.push({ signal, cause, playbook, delta });
 };
 
-const resultsPath = path.join(proj, 'proof', 'results.json');
+const resultsPath = path.join(t.proofDir, 'results.json');
 const resultsRaw = read(resultsPath);
 if (resultsRaw) {
   try {
@@ -38,16 +42,16 @@ if (resultsRaw) {
   } catch { push('unparseable results.json', 'proof output corrupt', 'playbooks/slice-loop.md', 'Rewrite results.json via proof run.'); }
 }
 
-const ev = read(path.join(proj, 'EVIDENCE.md'));
+const ev = read(t.evidencePath);
 if (!ev) push('missing EVIDENCE.md', 'proof closed without evidence', 'core/README.md', 'Write EVIDENCE.md with run IDs plus SHAs.');
 else {
   if (/placeholder|TODO/i.test(ev)) push('placeholder in EVIDENCE', 'unverified claim risk', 'core/README.md', 'Replace placeholder with command plus output.');
   if (!/run/i.test(ev)) push('no run IDs in EVIDENCE', 'green run untraceable', 'core/README.md', 'Record 2 consecutive green run IDs plus timestamps.');
 }
 
-const prog = read(path.join(proj, '.jstack', 'PROGRESS.md'));
+const prog = read(t.progressPath);
 if (prog) {
-  const blocked = [...prog.matchAll(/^.*BLOCKED:\s*(.+)$/gm)].map((m) => m[1].trim()).filter(Boolean);
+  const blocked = [...prog.matchAll(/^.*BLOCKED:\s*(.+)$/gm)].map((m) => m[1].trim()).filter((b) => b && !/^<.*>$/.test(b));
   for (const b of blocked.slice(0, 3)) push('PROGRESS BLOCKED', b.slice(0, 120), 'core/progress-template.md', 'Convert BLOCKED to delta or escalate with owner.');
 }
 

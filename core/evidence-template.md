@@ -1,4 +1,4 @@
-# EVIDENCE.md (per-project, lives at project root, gitignored)
+# EVIDENCE.md (per-task, lives in `<project>/.jstack/tasks/<id>/`, gitignored)
 
 Gate `scripts/proof-lint.mjs` cross-checks shots plus asserts against this file. Record each proof run when it happens, never batched at close.
 

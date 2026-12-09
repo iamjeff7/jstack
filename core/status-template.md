@@ -1,6 +1,14 @@
-# STATUS.md (per-project, lives in `evals/fixtures/<app>/.jstack/`, gitignored)
+# STATUS.md (project-level, lives in `<project>/.jstack/`, gitignored)
 
-`status` prints this file. `next` runs the next task below. Projected from active PROGRESS cycle, not a second truth.
+`status` prints this file. `next` runs the next task below. Projected from active PROGRESS cycles, not a second truth.
+
+## Active tasks
+
+| Task | Mode | State | Workdir | Next |
+| --- | --- | --- | --- | --- |
+| none | - | - | . | jstack task start |
+
+One row per active task. Parallel tasks are separate rows; `--task <id>` selects one when two are active. Side tasks show their worktree under Workdir.
 
 ## Status
 

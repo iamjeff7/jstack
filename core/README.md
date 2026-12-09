@@ -2,6 +2,13 @@
 
 Language agnostic delivery workflow. Replaces bstack.
 
+## Task state layout
+
+Per task, under `<project>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, spec.md, EVIDENCE.md, proof/. The task directory name is the id (date plus slug derived from the ask), so file names stay simple.
+Project-level, under `<project>/.jstack/`: STATUS.md (active task table), DECISIONS.md (shared memory), archive/tasks/ (closed bundles, never edited), archive/deltas/ (curator output).
+Parallel tasks are separate task dirs. Same working tree only with disjoint `Owns:` globs in TASK.md; side tasks run in their own git worktree so the main task is untouched.
+Legacy flat projects (root spec.md, EVIDENCE.md, proof/, flat .jstack files) resolve as task `legacy` until `node scripts/jstack.mjs migrate <projectDir> --apply`.
+
 ## Gates, 4 default
 - G0-SPEC intent locked: problem, users, non goals, criteria testable.
 - G1-BUILD green: boot, type, lint, unit pass.

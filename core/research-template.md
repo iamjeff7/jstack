@@ -1,4 +1,4 @@
-# RESEARCH.md (per-project, lives in `evals/fixtures/<app>/.jstack/`, gitignored)
+# RESEARCH.md (per-task, lives in `<project>/.jstack/tasks/<id>/`, gitignored)
 
 Gate `scripts/gate-g0.mjs` checks required headings below.
 
