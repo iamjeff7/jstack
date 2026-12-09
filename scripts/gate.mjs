@@ -46,7 +46,14 @@ if (fs.existsSync(path.join(proj, 'proof', 'results.json'))) {
     fail = true;
   }
 } else {
-  out.proof = { ok: true, skipped: 'no proof/results.json yet' };
+  const specNoUi = fs.existsSync(path.join(proj, 'spec.md')) ? fs.readFileSync(path.join(proj, 'spec.md'), 'utf8') : '';
+  const noUi = /^no-ui-proof:\s*true\s*$/m.test(specNoUi);
+  const noUiReason = (specNoUi.match(/^no-ui-proof-reason:\s*(.+?)\s*$/m) || [])[1];
+  if (noUi && noUiReason) out.proof = { ok: true, skipped: 'no-ui-proof opt-out: ' + noUiReason.slice(0, 120) };
+  else {
+    out.proof = { ok: false, errors: ['missing proof/results.json: run the proof script first, UI proof at 1440/768/390 is mandatory (see design/ui-proof.md), or record no-ui-proof: true plus no-ui-proof-reason in spec.md'] };
+    fail = true;
+  }
 }
 out.ok = !fail;
 console.log(JSON.stringify(out, null, 2));

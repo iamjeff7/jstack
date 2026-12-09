@@ -21,6 +21,7 @@ const stepZeroWant = [
   ['.jstack/STATUS.md', path.join(proj, '.jstack', 'STATUS.md')],
   ['.jstack/DECISIONS.md', path.join(proj, '.jstack', 'DECISIONS.md')],
   ['.jstack/RESEARCH.md', path.join(proj, '.jstack', 'RESEARCH.md')],
+  ['.jstack/PLAN.md', path.join(proj, '.jstack', 'PLAN.md')],
   ['EVIDENCE.md', path.join(proj, 'EVIDENCE.md')],
 ];
 const stepZeroMissing = [];
@@ -70,9 +71,11 @@ const resolveCite = (f) => {
 const researchPath = path.join(proj, '.jstack', 'RESEARCH.md');
 const specPath = path.join(proj, 'spec.md');
 const decisionsPath = path.join(proj, '.jstack', 'DECISIONS.md');
+const planPath = path.join(proj, '.jstack', 'PLAN.md');
 const research = read(researchPath);
 const spec = read(specPath);
 const decisions = read(decisionsPath);
+const plan = read(planPath);
 
 if (!research) errors.push('missing .jstack/RESEARCH.md (copy core/research-template.md)');
 if (!spec) errors.push('missing spec.md');
@@ -196,6 +199,20 @@ if (research && (evalMode ? /^Approved:\s*yes-eval\s*$/m : /^Approved:\s*yes\s*$
     const mm = approval.match(new RegExp('^CITE ' + esc(c) + '\\s+([0-9a-f]{12})\\.?\\s*$', 'im'));
     if (!mm) errors.push(`Approval omits CITE line: run jstack sha, paste "CITE ${f} <hash>"`);
     else if (mm[1].toLowerCase() !== short(real).toLowerCase()) errors.push(`research stale: ${f} changed since approval (CITE ${mm[1]}, file ${short(real)})`);
+  }
+}
+
+if (plan) {
+  const planTasks = sectionBody(stripMarkup(plan), '## Tasks');
+  if (planTasks === null) errors.push('PLAN.md omits: ## Tasks');
+  else {
+    const tasks = planTasks.split(/^### /m).slice(1);
+    if (!tasks.length) errors.push('PLAN.md has no tasks (decompose the spec into ordered tasks at G0 lock)');
+    for (const t of tasks) {
+      const title = t.split('\n')[0].trim().slice(0, 60);
+      const done = t.match(/^-\s*Done:\s*(.+)$/m);
+      if (!done || !hasMeat(done[1])) errors.push(`plan-task-missing-done: "${title}" has no Done criteria (each PLAN.md task needs done criteria plus proof method)`);
+    }
   }
 }
 

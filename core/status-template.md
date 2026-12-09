@@ -17,8 +17,8 @@ One line: where the project stands now.
 
 ## Next task
 
-Numbered steps. Each ends with files updated plus verify command.
+Numbered steps. Each ends with files updated plus verify command. The file always bottoms out in one concrete next action naming the exact first command or check to run; awaiting direction alone fails review.
 
 ## Reset rule
 
-Safe to reset after any completed step. New session reads STATUS.md first, then active PROGRESS cycle, then DECISIONS.md. History in archive only if needed.
+Safe to reset after any completed step. New session reads STATUS.md first, then PLAN.md map, then active PROGRESS cycle, then DECISIONS.md. STATUS.md is the pointer a fresh session reads first; PROGRESS.md is the append-only log, one section per cycle, archived on close, never merged into STATUS.md. History in archive only if needed.

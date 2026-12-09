@@ -33,6 +33,9 @@ for (const [vp, nums] of Object.entries(byVp)) {
   nums.sort((a, b) => a - b);
   nums.forEach((n, i) => { if (n !== i + 1) errors.push(`gap in ${vp}: got ${n}, want ${i + 1}`); });
 }
+for (const vp of ['1440', '768', '390']) {
+  if (!(byVp[vp] && byVp[vp].length > 0)) errors.push(`missing viewport ${vp}: proof needs shots/1440/, shots/768/, shots/390/ with at least 1 shot each (see design/ui-proof.md section A)`);
+}
 // EVIDENCE cross-check
 const evPath = path.join(proj, 'EVIDENCE.md');
 if (fs.existsSync(evPath)) {
@@ -53,7 +56,11 @@ if (files.length === 0) errors.push('no shots in results.json: vacuous proof');
 const asserts = results.asserts;
 if (!asserts) errors.push('missing asserts block in results.json (see design/ui-proof.md section A)');
 else {
-  if (asserts.overflowOk !== true) errors.push('asserts.overflowOk must be true');
+  const ov = asserts.overflow;
+  if (!ov || typeof ov !== 'object' || Array.isArray(ov)) errors.push('asserts.overflow must be an object with 1440/768/390 all true (see design/ui-proof.md section A)');
+  else for (const vp of ['1440', '768', '390']) {
+    if (ov[vp] !== true) errors.push(`asserts.overflow[${vp}] must be true`);
+  }
   if (Array.isArray(asserts.consoleErrors) && asserts.consoleErrors.length > 0) errors.push('asserts.consoleErrors must be empty: ' + asserts.consoleErrors.slice(0, 3).join('; '));
   if (Array.isArray(asserts.netFailures) && asserts.netFailures.length > 0) errors.push('asserts.netFailures must be empty: ' + asserts.netFailures.slice(0, 3).join('; '));
   if (Array.isArray(asserts.checkErrors) && asserts.checkErrors.length > 0) errors.push('asserts.checkErrors must be empty: ' + asserts.checkErrors.slice(0, 3).join('; '));
