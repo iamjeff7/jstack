@@ -39,3 +39,4 @@ Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>
 ## Rules
 
 Research first. Small slices. Enforce with exit codes, not prose.
+Push policy: this repository allows pushing `main` directly. Feature branches are optional, not required.
