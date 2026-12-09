@@ -2,7 +2,7 @@
 
 - Rework commits after merge under 10 percent.
 - UI manual fixes under 2 per page.
-- Objective UI asserts pass: overflow 0, touch boxes >= 44px, console plus network clean.
+- Objective UI asserts pass: overflow 0, touch boxes >= 44px, console plus network clean, geometry invariance across 3+ states, viewport set covering the widest layout.
 - Rubric verdict present per screenshot, 4 axes, top polish items closed.
 - Perf: p95 per endpoint plus per page from baseline, 20 runs, bundle delta recorded.
 - Evidence completeness 100 percent, no placeholder tests.

@@ -10,6 +10,10 @@ Gate `scripts/proof-lint.mjs` cross-checks shots plus asserts against this file.
 
 - No shots recorded yet. One line per `proof/shots/<viewport>/NN_name.png`, mirrored in proof/results.json.
 
+## Supersessions
+
+- No supersessions recorded yet. One line per moved fixture or baseline number: old value, new value, why it moved, mirrored in DECISIONS.md.
+
 ## Risks
 
 - No risks recorded yet.

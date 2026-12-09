@@ -1,5 +1,7 @@
 # UI proof, mandatory
 
+Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.md`. Read it before building a canvas or chart.
+
 ## Layout standard
 - Proof lives at `<project>/proof/`: run script, `results.json`, `shots/`.
 - Never under `app/` or `app/web/`. Code stays in `app/`, proof at project root.
@@ -29,9 +31,17 @@
 - Assert contrast plus surface separation on muted labels, badges, inputs.
 - Assert touch target boxes `>= 44px` via bounding box, hard floor.
 - Assert console errors empty plus failed requests empty.
+- Assert canvas and diagram geometry is fixed: every node, slot, card, or label has a fixed px size and a fixed position, and values are clipped (nowrap plus ellipsis plus tabular numerals) instead of wrapped.
+- Assert the bounding boxes of every canvas element are identical across at least three states. Record per element per state under `asserts.geometry`; long form in `references/visuals.md`.
+- Assert every state carries a text label (badge, status word, status column), not only color, opacity, or border. A dimmed or recolored state that carries no text label fails proof.
+- Assert rendered text, not only layout: grep rendered text for leftover units and stale labels, check computed style for state tokens, assert expected values per state.
+- Assert the chart domain comes from the full dataset, not from what is revealed so far. A domain that grows with progress rescales the chart and moves existing marks.
+- Assert dense axes get a label policy: label step chosen from the span, edge labels anchored, measured bounding-box pass hides colliding labels. No two labels may intersect.
+- Assert interactive overlays follow one convention: one shared guide, not per-row copies, snapped to the data granularity, positioned absolutely, `pointer-events: none` where it must not block, hidden on leave, listeners bound exactly once.
 - Seed realistic fixtures: long names, long emails, 200 char titles, empty lists, error banners.
 - Cover states: loading, empty, error, success, disabled, hover, `:focus-visible`, open dialog.
-- Capture 1440, 768, 390 in normal data plus dense data.
+- Capture 1440, 768, 390 in normal data plus dense data. The viewport set must cover the widest layout the design can produce: the fixed triple is insufficient for wide canvases, wide tables, and dashboards, so add a wide tier (1920) when content can exceed the 1440 column and a narrow tier (360) when the layout collapses.
+- Extra tiers are measured, not new shot folders: assert overflow at each tier (extra widths are extra keys in `asserts.overflow`) plus geometry, and record each tier in `results.json` under `asserts.viewports` with its capture path and hash. The canonical 1440/768/390 shot folders stay as they are, so proof-lint keeps its floor.
 - Enforcement is mechanical: proof-lint fails a proof missing any of the three viewports, and gate fails a project with no `proof/results.json` unless `spec.md` records `no-ui-proof: true` plus a `no-ui-proof-reason`.
 - Main page views capture full page. State shots (dialog, focus, hover, loading, error, empty) stay viewport.
 - Forms capture full page plus one scrolled shot showing below-fold fields.
@@ -53,6 +63,8 @@
   - Calm cohesive surface hierarchy.
   - No competing badge colors, no excess shadows, no decorative icon clutter, no generic AI template.
   - Slop blocklist stays: default Inter, indigo button, purple gradient, 3 icon cards under centered hero, glass plus glow with no function.
+  - One color, one meaning, decided at spec time, with the vocabulary rendered in the page as a legend. A color that means "not a special case" instead of "inactive/active" fails review.
+  - Long form in `references/visuals.md`.
 
 ## C. Strict review output, no rubber stamp
 - Ban vague approvals such as looks clean and readable.
@@ -61,13 +73,16 @@
 - Require top 1 to 3 concrete polish items before sign off.
 - Each item names element, viewport, fix, recapture image.
 - No done without linked images plus green rerun.
+- A viewport pass is not evidence on its own. The reviewer measures what the screenshot cannot show (element boxes, computed styles, rendered text) and records the numbers. A verdict without numbers is a rubber stamp.
 - Tokens locked before code, component inventory with reuse reason, one ref per page.
 
 ## D. Comparison canvas plus fuzz (where applicable)
 - Canvas states are routes: slider 0/50/100, onion opacity on/off, heat toggle on/off, dense data. Each needs a shot; orphan canvas state fails like orphan route.
+- Canvas, chart, and diagram work follows `references/visuals.md`: fixed geometry, real structure shown, constraints drawn, labeled axes, one overlay convention.
 - Diff tolerance recorded per run: pixel-diff percent, anti-flake rule (fonts, animation freeze), fail-chip threshold. Hash alone never proves parity.
 - results.json shots carry {file, route}: every shot names its route, every route has at least 1 shot, orphans fail. proof-lint enforces this shape.
-- Fuzz oracle fixed at G0: seed, valid/invalid split, stop rule (crash vs wrong cents vs missing ruleId), results path in proof/results.json. Fuzz failures block sign-off.
+- Fuzz oracle fixed at G0: seed, valid/invalid split, stop rule (crash vs wrong cents vs missing ruleId), results path in proof/results.json. Fuzz failures block sign-off. Sweep the generator across seeds, not one lucky case.
+- Generated or synthetic data satisfies the invariants of the system it stands in for: a generated deadline is reachable by the work it bounds. Proof asserts the invariant, not one sample.
 - Numeric bounds required in spec criteria: units plus min/max (dx/dy px cap, file MB, rule count, timeout secs). Bounded without numbers fails G0.
 
 ## E. Taste drift plus screenshot honesty (greenfield eval lane)
@@ -75,4 +90,4 @@
 - Token-change test: change primary color plus radius token once, rebuild, recapture. Everything updates or the token is not a token. Hardcoded values fail review.
 - 10th-screen check: the 10th screen must look like the 1st. New popover, dialog, or settings area reuses existing primitives plus patterns, with reuse reason recorded. Consistency drift fails review.
 - State honesty: every claimed state (empty, loading, error, partial, offline, disabled, hover, focus-visible, open dialog) needs a scripted open plus visible assert plus shot. Claimed-but-unshot states fail proof.
-- Screenshot honesty: reviewer opens the image files, never trusts hashes alone. Vague approvals such as looks clean stay banned per section C.
+- Screenshot honesty: reviewer opens the image files, never trusts hashes alone. A viewport pass alone is not evidence, per section C. Vague approvals such as looks clean stay banned.

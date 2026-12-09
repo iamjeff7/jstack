@@ -16,6 +16,8 @@ No hardcoded model names in playbooks. Every overnight run resolves models fresh
 3. Cache fallback: `evals/pricing-cache.json` when live query fails.
 4. Hard fallback only to keep sleep runs alive: last known good for that host. Record source as fallback.
 
+A pinned model that fails to authenticate or start is not a silent swap: the orchestrator asks the human once with a short list of models that already worked this session, then continues. See playbooks/slice-loop.md step 8.
+
 ## Ranking
 
 - Builder: max Artificial Analysis Intelligence Index per OpenCode dollar. Value equals AA index divided by input plus output cost. Paid only. Top value wins. No AA score in pool falls back to cheapest paid.

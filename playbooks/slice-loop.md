@@ -15,8 +15,8 @@
 4. Slice under 200 lines or 5 files, adapter checklist at G0-SPEC. If separable, split into 2-3 parallel lanes with folder ownership (e.g. web/, api/, docs/): one owner per lane, no shared files, main merges. Record lanes in spec.md ## Task DAG, enforced by lane-lint. No overlap: overlapping edits stay single-lane.
 5. TDD: one failing test, then code, then refactor.
 6. Run fast checks: boot, type, lint, unit.
-7. Run E2E journeys plus objective UI asserts plus console plus network.
-8. Run contract diff plus perf smoke. Orchestrator passes intent verbatim: Human said: [exact quote] to each worker, no paraphrase. Subagent summary <=10 lines plus file:line cites, no builder reasoning passed.
+7. Run E2E journeys plus objective UI asserts plus console plus network. Builder screenshots its own work before reporting; orchestrator then measures independently. Both passes recorded in EVIDENCE.md, either one alone can miss a defect.
+8. Run contract diff plus perf smoke. Orchestrator passes intent verbatim: Human said: [exact quote] to each worker, no paraphrase. Subagent summary <=10 lines plus file:line cites, no builder reasoning passed. When a pinned model fails to authenticate or start, ask the human once with a short list of models that already worked this session, then continue. No silent model swap.
 9. Review with 1 reviewer + 1 critic, rubric verdict per screenshot, top 1 to 3 polish items, rerun each finding. Bounded loops: max 3 review loops, 4th escalates to human with failure log. Record reviewers[] {area, fresh:true, approve:true} in results.json when 2+ voices used.
 10. Close evidence: 2 consecutive green proof runs (run IDs + timestamps in EVIDENCE), list risks plus unverified. Best-of-N: when automatic eval exists, run N=2-5 attempts in <projectDir>.best/1..N, pick winner by eval score via best-of-n.mjs, record winner: attempt N plus eval cmd in EVIDENCE. Prototype rounds: after winner selection, run playbooks/prototype-curate.md before briefing any parallel builder lane. Persist incrementally: record each decision in DECISIONS.md and each proof run in EVIDENCE.md when it happens, never batched at close, so compaction or context clear cannot strand the trail.
 
@@ -31,4 +31,5 @@
     - Bounds: every bounded claim needs units plus min/max (MB, row count, timeout secs, dx/dy px, rule count). No bare bounded.
     - Authz: every human action names who may do it (owner vs reviewer read-only). Auditor-fix vs view asked explicitly.
     - Taste tokens at G0 for every app: fonts, palette, 1 ref per page. Blocklisted apps enforce the blocklist; others record a calm-neutral default with pairing rationale. Not deferred to G1.
+    - Visual and behavioral states are human decisions at grill time: dim level, color meaning, and the active/inactive/done/error states with their text labels. Ask, do not assume. Canvas, chart, and diagram work reads `references/visuals.md` before the spec locks.
     - Non-goal override bar: a contradict-1 that flips a non-goal needs tradeoff plus budget re-estimate, not just human yes.

@@ -15,10 +15,11 @@ Language agnostic delivery workflow. Replaces bstack.
 - Commands plus outputs, machine JSON with command, exit, time, SHA.
 - Tests plus journeys, no placeholder tests.
 - Screenshots per state and viewport, each with shot hash.
-- Objective UI asserts JSON: overflow, type, contrast, touch boxes, console, network.
+- Objective UI asserts JSON: overflow, type, contrast, touch boxes, console, network, plus geometry invariance (element boxes identical across at least three states) and per-state value asserts.
 - Rubric verdict per screenshot, 4 axes, top 1 to 3 polish items.
 - Contract diff result, exact method plus path plus fields both ways.
 - Perf numbers vs budget, p95 of 20 runs, bundle delta.
 - Findings plus disposition.
 - Risks plus unverified list.
+- Supersession record: when a fix moves a hand-checked fixture or baseline number, EVIDENCE plus DECISIONS carry the old value, the new value, and the reason.
 - Missing EVIDENCE.md fails gate, untrue claim fails gate.
