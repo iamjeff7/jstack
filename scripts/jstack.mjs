@@ -28,10 +28,12 @@ const COMMANDS = {
   eval: { script: 'eval-loop.mjs', use: 'jstack eval <projectDir> [--task <id>] --loops <N> | --until <time> [--apply]', mutates: 'writes task eval-runs/ plus archive/deltas with --apply' },
   curate: { script: 'curate.mjs', use: `jstack curate <projectDir> [--task <id>] --finding '<json>' [--apply] [--eval]`, mutates: 'writes .jstack/archive/deltas/ only with --apply' },
   lane: { script: 'lane-lint.mjs', use: 'jstack lane <projectDir> [--task <id>]', mutates: false },
-  best: { script: 'best-of-n.mjs', use: 'jstack best <projectDir> [--task <id>] --eval "<cmd>" --n <N>', mutates: false },
+  best: { script: 'best-of-n.mjs', use: 'jstack best <projectDir> --task <id> --prototype <component>', mutates: false },
+  prototype: { script: 'prototype.mjs', use: 'jstack prototype next <projectDir> --task <id> --component <name>', mutates: 'writes task prototypes/<component>/DESIGN.md' },
+  explainer: { script: 'explainer.mjs', use: 'jstack explainer promote <projectDir> [--task <id>] [--explainer <path> ...] [--apply] [--force]', mutates: 'writes .jstack/explainers/ only with --apply' },
   task: { script: 'task.mjs', use: 'jstack task <start|list|show|env|rename|template|set|close> [projectDir] [flags]', mutates: 'writes .jstack state plus worktrees' },
   tasklint: { script: 'task-lint.mjs', use: 'jstack tasklint <projectDir>', mutates: false },
-  migrate: { script: 'migrate.mjs', use: 'jstack migrate <projectDir> [--name <slug>] [--apply]', mutates: 'moves legacy state into .jstack/tasks/ with --apply' },
+  migrate: { script: 'migrate.mjs', use: 'jstack migrate <projectDir> [--name <slug>] [--apply] [--force]', mutates: 'moves legacy state into .jstack/tasks/ with --apply' },
   next: { script: 'next-step.mjs', use: 'jstack next [projectDir] [--run]', mutates: 'nothing; --run executes only read-only commands' },
   sha: { script: null, use: 'jstack sha <projectDir> [--task <id>]', mutates: false },
   models: { script: 'models-resolve.mjs', use: 'jstack models [--host auto] [--list-json <f>] [--write <pin>]', mutates: 'writes pin file only with --write' },
@@ -49,7 +51,7 @@ if (!cmd) {
 }
 
 if (cmd === 'help' || !COMMANDS[cmd]) {
-  console.error('usage: node scripts/jstack.mjs <gate|gate0|proof|contract|lane|best|mine|curate|eval|task|tasklint|migrate|next|sha|models|docs> [args...]');
+  console.error('usage: node scripts/jstack.mjs <gate|gate0|proof|contract|lane|best|prototype|explainer|mine|curate|eval|task|tasklint|migrate|next|sha|models|docs> [args...]');
   for (const v of Object.values(COMMANDS)) console.error(`  ${v.use}  (mutates: ${v.mutates})`);
   process.exit(cmd === 'help' ? 0 : 2);
 }

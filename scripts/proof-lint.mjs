@@ -5,7 +5,7 @@
  * Usage: node scripts/proof-lint.mjs <projectDir> [--task <id>]
  * Reads task proof/results.json plus EVIDENCE.md. Writes nothing. Exit 0 clean.
  * Output: JSON { ok, shots, errors[] } on stdout.
- * Also checks optional evaluator blocks when present: loops/escalated, reviewers[], winner{}.
+ * Also checks optional evaluator blocks when present: loops/escalated, reviewers[].
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -103,11 +103,6 @@ if (results.reviewers !== undefined) {
     if (rv.fresh !== true) errors.push('reviewer must be fresh read-only (fresh:true): ' + (rv.area || '?'));
     if (rv.approve !== true) errors.push('reviewer must approve:true to close: ' + (rv.area || '?'));
   }
-}
-// Best-of-N winner block: recorded when best-of-n used.
-if (results.winner !== undefined) {
-  if (!results.winner.runId && results.winner.attempt === undefined) errors.push('results.winner needs runId or attempt');
-  if (typeof results.winner.score !== 'number') errors.push('results.winner needs numeric score');
 }
 console.log(JSON.stringify({ ok: errors.length === 0, shots: files.length, errors }, null, 2));
 process.exit(errors.length ? 1 : 0);
