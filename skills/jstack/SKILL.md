@@ -18,13 +18,14 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
     - Run `node <jstack>/scripts/jstack.mjs task list <projectDir>`. If no task exists, derive a slug from the human's ask yourself and run `task start <projectDir> --from-prompt "<verbatim ask>"`. Never ask the human to name a task.
     - State lives in `<projectDir>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, spec.md, EVIDENCE.md, proof/. Project-level: STATUS.md (active task table) and DECISIONS.md. Legacy flat layout resolves as task `legacy`; migrate with `jstack migrate`.
     - Side task: code edits happen in the worktree, jstack state stays in the main project. Run jstack with the main project path, or load env from `task env <id>`.
+    - Shared explainer: `.jstack/explainer/` is one notebook. Side tasks write only `.jstack/tasks/<id>/explainer/`, then `task close <id> --promote-explainer` at the end. Conflict refuses unless forced.
+    - Main vs side: if another task is already active, ask once: continue the main task, or start a side task in its own worktree? Recommend side when the files are unrelated. `task start` defaults to main, `--side` makes the worktree. Never ask for a name.
     - Create any absent dir/file from `core/` templates (`task template <name>`), then continue.
     - After every jstack command, relay its `next:` line as the next action. Silent suggestions are a bug.
 1. Resolve the `jstack` reference path. If none is registered, ask the user for the repo path.
 2. Read `AGENTS.md` there first, then the routing step below.
-3. Route the task (slice-loop step 0): bug goes single slice, separable work
-   goes lanes with `## Task DAG`, no automatic eval goes council of models,
-   large change goes super team loop. Record the route in DECISIONS.md.
+   If invoked with no assignment: if a project is attached, run `node <jstack>/scripts/jstack.mjs` there and show its suggestion list as short bullets. If no project, say ready and list what you can do: task start/list/show/env/template/set/close, gate/gate0/proof/mine/curate/next. Ask for the task and project path. Never invent task types or routes.
+3. Route the task (slice-loop step 0). Official routes, no others: single slice (bug or one coherent change), parallel lanes (separable work, `## Task DAG`), council of models (no automatic eval), super team loop (large change). Record the route in DECISIONS.md.
    Brownfield repos add `playbooks/brownfield.md` restraint: minimal diff,
    existing patterns with `file:line` cites, blast-radius check.
 4. Grill intent (slice-loop 1/11/12): max 3 short questions per round with a
