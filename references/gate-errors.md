@@ -18,11 +18,11 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `step-zero-state-missing` → SKILL.md Step 0, create the named file from its core/ template, then rerun.
 - `Approval omits` → run `node scripts/jstack.mjs sha <projectDir>`, paste hashes into Approval.
 - `hash stale` → file changed after approval. Re-run sha, re-approve, record in DECISIONS.md.
-- `By: must name a real human` → agent self-approval attempt or placeholder. Human pastes the Approval block.
+- `needs By` → Approval lacks a signer. Paste the Approval block from core/research-template.md.
 - `yes-eval needs --eval flag` → eval Approval used without flag. Rerun `gate0 <dir> --eval` under evals/.
 - `needs Approval: yes-eval` → --eval run with human Approval. Switch to yes-eval signed by eval-harness.
 - `By: must be eval-harness` → --eval run claimed a human name. Harness must sign as itself, never as you.
-- `needs Delegated-by` → --eval Approval lacks delegating human. Add Delegated-by first plus last name.
+- `needs Delegated-by` → --eval Approval lacks delegating human. Add the Delegated-by line.
 - `Window expired` → delegation older than 7 days. Re-delegate with fresh Window date.
 - `cite resolves nowhere` → invented path. Point at a real file:line in the repo.
 - `Approval omits CITE` → paste the CITE line from `jstack sha` output for that cited file.
