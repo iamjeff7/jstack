@@ -1,30 +1,64 @@
 #!/usr/bin/env node
-/* Prototype rounds. No deps.
- * Call when: starting the next component round of visual prototyping.
- * Do not call: for scored eval attempts (there is no per-prototype proof).
+/* Prototype rounds. No deps, no proof, no score.
+ * Call when: opening a component round, or listing generation descriptors to lock.
+ * Do not call: for final task proof (use jstack proof) or scored eval attempts (retired).
  * Usage: node scripts/prototype.mjs next <projectDir> --task <id> --component <name>
- * Writes only <task>/prototypes/<component>/DESIGN.md, seeded with locked descriptor IDs.
- * Output: JSON { ok, created, component, locked[] } on stdout. Exit 0 ok, 1 fail, 2 usage.
+ *        node scripts/prototype.mjs select <projectDir> --task <id> --prototype <component>
+ * `next` writes <task>/prototypes/<component>/DESIGN.md seeded with locked IDs.
+ * `select` reads numbered generation DESIGN.md files and writes nothing.
+ * Output: JSON on stdout. Exit 0 ok, 1 fail.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { coreDir, firstPositional, parseArgs, printError, resolveTask, TaskError } from './lib/task.mjs';
 import { formatDescriptors, parseDesign, uniqueDescriptors } from './lib/design.mjs';
 
-const VALUE_FLAGS = ['project', 'task', 'component'];
+const VALUE_FLAGS = ['project', 'task', 'component', 'prototype'];
 try {
   const argv = process.argv.slice(2);
   const sub = argv[0];
-  if (sub !== 'next') throw new TaskError('usage: prototype next <projectDir> --task <id> --component <name>', 'usage');
+  if (sub !== 'next' && sub !== 'select') throw new TaskError('usage: prototype <next|select> <projectDir> --task <id> [--component|--prototype <name>]', 'usage');
   const rest = argv.slice(1);
   const { opts } = parseArgs(rest, VALUE_FLAGS);
   const project = path.resolve(typeof opts.project === 'string' ? opts.project : process.env.JSTACK_PROJECT || firstPositional(rest, VALUE_FLAGS) || process.cwd());
-  const component = opts.component;
-  if (!component || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(component)) throw new TaskError('--component needs a simple slug', 'args');
+  const component = opts.component || opts.prototype;
+  if (!component || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(component)) throw new TaskError(sub === 'select' ? '--prototype needs a simple slug' : '--component needs a simple slug', 'args');
   const t = resolveTask(project, rest);
   const root = path.join(t.stateDir, 'prototypes');
-  fs.mkdirSync(root, { recursive: true });
 
+  if (sub === 'select') {
+    const base = path.join(root, component);
+    const errors = [];
+    const generations = [];
+    if (!fs.existsSync(base)) errors.push(`missing component dir: ${base} (run jstack prototype next first)`);
+    else {
+      const dirs = fs.readdirSync(base, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && /^\d+$/.test(e.name))
+        .sort((a, b) => Number(a.name) - Number(b.name));
+      for (const d of dirs) {
+        const file = path.join(base, d.name, 'DESIGN.md');
+        if (!fs.existsSync(file)) {
+          generations.push({ generation: d.name, ok: false, reason: 'missing DESIGN.md', descriptors: [] });
+          continue;
+        }
+        const descriptors = uniqueDescriptors(parseDesign(fs.readFileSync(file, 'utf8')).Descriptors || []);
+        generations.push({ generation: d.name, ok: descriptors.length > 0, descriptors });
+      }
+      if (generations.length === 0) errors.push(`no numbered generations under ${base}`);
+      else if (!generations.some((g) => g.descriptors.length > 0)) errors.push(`no descriptors found under ${base}`);
+    }
+    const ids = uniqueDescriptors(generations.flatMap((g) => g.descriptors)).map((d) => d.id);
+    const out = { ok: errors.length === 0, task: t.id, component, generations, ids, errors };
+    if (out.ok) out.next = {
+      command: `jstack prototype next ${JSON.stringify(t.project)} --task ${t.id} --component <next-component>`,
+      reason: 'write selected IDs into the component DESIGN.md Locked section, then start the next component',
+      safe: false,
+    };
+    console.log(JSON.stringify(out, null, 2));
+    process.exit(out.ok ? 0 : 1);
+  }
+
+  fs.mkdirSync(root, { recursive: true });
   const others = fs.readdirSync(root, { withFileTypes: true })
     .filter((e) => e.isDirectory() && e.name !== component)
     .map((e) => path.join(root, e.name, 'DESIGN.md'))
