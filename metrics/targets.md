@@ -9,7 +9,7 @@
 - Tests per defect tracked, gate pass rate tracked, wall clock per slice tracked.
 - Stop tuning after 2 consecutive green runs hit all targets.
 - Bounded loops: max 3 review loops, 4th escalates to human with failure log (results.json loops/escalated, proof-lint enforced).
-- Best-of-N: N=2-5 attempts in <projectDir>.best/1..N, eval cmd recorded, winner attempt + score in EVIDENCE.md and results.json winner{}, checked by best-of-n.mjs.
+- Prototype selection: N=2-5 generations per component under `.jstack/tasks/<id>/prototypes/<component>/`; each generation has DESIGN.md descriptors with stable IDs. `jstack best --prototype <component>` lists IDs, human locks them into the component DESIGN.md, `jstack prototype next` carries them forward. No proof and no score for prototypes.
 
 ## Eval scorecard (per task, jstack vs baseline)
 

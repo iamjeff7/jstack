@@ -45,7 +45,7 @@ const TECHNIQUES = [
   { concept: 'Bounded retry loops with escalate', source: 'Anthropic evaluator-optimizer + ADK loop', home: 'scripts/proof-lint.mjs', check: 'loops max 3, 4th needs escalated:true' },
   { concept: 'Routing table: task type to lane', source: 'Anthropic routing + OpenAI triage', home: 'roles/README.md', check: 'slice-loop step 0 route recorded in DECISIONS.md' },
   { concept: 'Orchestrator verbatim handoff', source: 'CS Dojo P6 + Anthropic subagents', home: 'core/research-template.md', check: 'Human said verbatim plus <=10 line summary plus cites' },
-  { concept: 'Evaluator: Best-of-N plus reviewers', source: 'CS Dojo P3 P5 + Anthropic judge', home: 'scripts/best-of-n.mjs', check: 'best-of-n picks winner, proof-lint checks reviewers/winner' },
+  { concept: 'Prototype descriptor selection plus reviewers', source: 'CS Dojo P3 P5 + Anthropic judge', home: 'scripts/best-of-n.mjs', check: 'best lists generation descriptor IDs, human locks IDs into DESIGN.md, proof-lint checks reviewers' },
   { concept: 'Failure miner: diagnose from traces', source: 'RSI survey Diagnose + ACE Reflector', home: 'scripts/failure-mine.mjs', check: 'mine outputs <=3 findings, no mutation' },
   { concept: 'Bounded RSI archive plus curator', source: 'DGM archive + ACE Curator', home: 'scripts/curate.mjs', check: 'delta <=10 lines, archive only with Approval, morning review promotes' },
   { concept: 'Self-improve loop per repo', source: 'RSI L4 bounded + brownfield restraint', home: 'playbooks/self-improve.md', check: 'overlay first, 2 greens plus human promote, no self-approval' },

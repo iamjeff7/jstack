@@ -1,6 +1,7 @@
 /* Shared task-state resolver for jstack scripts. No deps.
  * One task lives at <project>/.jstack/tasks/<id>/ with its own spec, research, plan,
- * progress, evidence and proof. DECISIONS.md and STATUS.md stay project-level.
+ * progress, evidence, proof and prototypes/<component>/DESIGN.md. DECISIONS.md and
+ * STATUS.md stay project-level.
  * Legacy layout (root spec.md, EVIDENCE.md, proof/, flat .jstack state) resolves as task `legacy`.
  */
 import fs from 'node:fs';

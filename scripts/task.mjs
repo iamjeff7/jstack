@@ -162,6 +162,7 @@ try {
         workdir = worktree;
       }
       fs.mkdirSync(stateDir, { recursive: true });
+      fs.mkdirSync(path.join(stateDir, 'prototypes'), { recursive: true });
       try {
         const vars = {
           id: taskId, mode, isolation, explainer: mode === 'side' ? 'staged' : 'direct',

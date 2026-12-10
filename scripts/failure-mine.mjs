@@ -38,7 +38,6 @@ if (resultsRaw) {
     }
     if ((r.loops ?? 0) > 3 && r.escalated !== true) push('loops >3 no escalate', 'review loop unbounded', 'playbooks/slice-loop.md', 'Escalate to human with failure log on 4th loop.');
     if (r.reviewers !== undefined && (!Array.isArray(r.reviewers) || r.reviewers.length < 2)) push('reviewer count <2', 'single voice review', 'playbooks/slice-loop.md', 'Add reviewer plus critic, both fresh approve:true.');
-    if (r.winner !== undefined && typeof r.winner.score !== 'number') push('winner score missing', 'best-of-n ran without score', 'scripts/best-of-n.mjs', 'Record numeric score plus attempt in EVIDENCE.md.');
   } catch { push('unparseable results.json', 'proof output corrupt', 'playbooks/slice-loop.md', 'Rewrite results.json via proof run.'); }
 }
 
