@@ -18,13 +18,17 @@ try {
   const errors = [];
   const tasks = activeTaskIds(project).map((id) => {
     const t = resolveTask(project, ['--task', id]);
+    const mode = t.task.mode || 'main';
+    const isolation = t.task.isolation || (mode === 'side' ? 'worktree' : 'main');
     const owns = String(t.task.owns || '').split(/[,\s]+/).filter((p) => p && p !== '-');
-    if ((t.task.mode || 'main') === 'side' && !fs.existsSync(t.workDir)) errors.push(`task ${id}: workdir missing: ${t.workDir}`);
-    return { id, mode: t.task.mode || 'main', workDir: path.resolve(t.workDir), owns };
+    if (isolation === 'worktree' && !fs.existsSync(t.workDir)) errors.push(`task ${id}: workdir missing: ${t.workDir}`);
+    return { id, mode, isolation, workDir: path.resolve(t.workDir), owns };
   });
 
+  // State-isolated tasks write only inside their own task dir; promotion at close guards shared files.
+  const owned = tasks.filter((t) => t.isolation !== 'state');
   const byWork = new Map();
-  for (const t of tasks) {
+  for (const t of owned) {
     const k = t.workDir.toLowerCase();
     if (!byWork.has(k)) byWork.set(k, []);
     byWork.get(k).push(t);
@@ -49,7 +53,7 @@ try {
     if (branches.has(raw)) errors.push(`branch reused: ${raw} by ${branches.get(raw)} and ${t.id}`);
     else branches.set(raw, t.id);
   }
-  console.log(JSON.stringify({ ok: errors.length === 0, tasks: tasks.map((t) => ({ id: t.id, mode: t.mode, workdir: relTo(project, t.workDir) || '.', owns: t.owns })), errors }, null, 2));
+  console.log(JSON.stringify({ ok: errors.length === 0, tasks: tasks.map((t) => ({ id: t.id, mode: t.mode, isolation: t.isolation, workdir: relTo(project, t.workDir) || '.', owns: t.owns })), errors }, null, 2));
   process.exit(errors.length ? 1 : 0);
 } catch (e) {
   if (e instanceof TaskError) { printError(e); process.exit(1); }

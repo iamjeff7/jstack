@@ -2,6 +2,8 @@
 
 - Id: <id>
 - Mode: <mode>
+- Isolation: <isolation>
+- Explainer: <explainer>
 - Status: active
 - Branch: <branch>
 - Workdir: <workdir>

@@ -16,6 +16,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
   activeTaskIds, appendDecision, coreDir, ensureProjectState, jstackRoot, normalizeId,
@@ -57,6 +58,72 @@ function oneLine(s, max = 140) {
   return String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
+function inferIsolation(text) {
+  return /(?:^|[^\w])\.jstack\b|\bexplainer\b|\bcurat(?:e|or|ion)\b|\bdocs?\b/i.test(text) ? 'state' : 'worktree';
+}
+
+function listFiles(root) {
+  const out = [];
+  if (!fs.existsSync(root)) return out;
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full);
+      else out.push(path.relative(root, full).split(path.sep).join('/'));
+    }
+  };
+  walk(root);
+  return out.sort();
+}
+
+function fileHash(p) {
+  return createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 12);
+}
+
+function writeExplainerManifest(project, stateDir) {
+  const shared = path.join(project, '.jstack', 'explainer');
+  const files = {};
+  for (const f of listFiles(shared)) files[f] = fileHash(path.join(shared, f));
+  fs.writeFileSync(
+    path.join(stateDir, 'explainer-manifest.json'),
+    JSON.stringify({ created: new Date().toISOString(), shared: '.jstack/explainer', files }, null, 2) + '\n',
+  );
+}
+
+function explainerConflicts(t) {
+  const shared = path.join(t.project, '.jstack', 'explainer');
+  const staged = path.join(t.stateDir, 'explainer');
+  const files = listFiles(staged);
+  if (files.length === 0) return { staged: [], conflicts: [] };
+  const manifestPath = path.join(t.stateDir, 'explainer-manifest.json');
+  let manifest = { files: {} };
+  if (fs.existsSync(manifestPath)) {
+    try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { /* empty manifest */ }
+  }
+  const conflicts = [];
+  for (const f of files) {
+    const target = path.join(shared, f);
+    if (!fs.existsSync(target)) continue;
+    const base = (manifest.files || {})[f];
+    const now = fileHash(target);
+    if (base === undefined || base !== now) conflicts.push({ file: `.jstack/explainer/${f}`, base: base ?? null, now });
+  }
+  return { staged: files, conflicts };
+}
+
+function applyExplainer(t) {
+  const shared = path.join(t.project, '.jstack', 'explainer');
+  const staged = path.join(t.stateDir, 'explainer');
+  const promoted = [];
+  for (const f of listFiles(staged)) {
+    const target = path.join(shared, f);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(staged, f), target);
+    promoted.push(`.jstack/explainer/${f}`);
+  }
+  return promoted;
+}
+
 try {
   const { opts, flags, pos } = parseArgs(rest, VALUE_FLAGS);
   const project = path.resolve(
@@ -68,6 +135,11 @@ try {
     ensureProjectState(project);
     const mode = flags.has('side') ? 'side' : 'main';
     const intent = oneLine(opts['from-prompt'] || '');
+    const isolation = mode === 'main'
+      ? 'main'
+      : flags.has('worktree') ? 'worktree'
+        : flags.has('state') ? 'state'
+          : inferIsolation(intent);
     const baseId = opts.name ? normalizeId(opts.name) : slugify(intent || 'task');
     const id = /^\d{4}-\d{2}-\d{2}-/.test(baseId) ? baseId : `${new Date().toISOString().slice(0, 10)}-${baseId}`;
     const out = withLock(project, () => {
@@ -78,7 +150,7 @@ try {
       let branch = '-';
       let base = '-';
       let worktree = null;
-      if (mode === 'side') {
+      if (isolation === 'worktree') {
         const root = git(project, ['rev-parse', '--show-toplevel']);
         base = opts.base ? git(root, ['rev-parse', opts.base]) : git(root, ['rev-parse', 'HEAD']);
         branch = `jstack/${taskId}`;
@@ -92,7 +164,8 @@ try {
       fs.mkdirSync(stateDir, { recursive: true });
       try {
         const vars = {
-          id: taskId, mode, branch, workdir, base, owns: opts.owns || '-',
+          id: taskId, mode, isolation, explainer: mode === 'side' ? 'staged' : 'direct',
+          branch, workdir, base, owns: opts.owns || '-',
           date: new Date().toISOString().slice(0, 10), intent: intent || 'not recorded',
         };
         writeTemplate('task', path.join(stateDir, 'TASK.md'), vars);
@@ -100,7 +173,8 @@ try {
         writeTemplate('plan', path.join(stateDir, 'PLAN.md'));
         writeTemplate('progress', path.join(stateDir, 'PROGRESS.md'));
         writeTemplate('evidence', path.join(stateDir, 'EVIDENCE.md'));
-        if (mode === 'side') {
+        if (mode === 'side') writeExplainerManifest(project, stateDir);
+        if (isolation === 'worktree') {
           const root = git(project, ['rev-parse', '--show-toplevel']);
           git(root, ['worktree', 'add', '-b', branch, worktree, base]);
         }
@@ -114,7 +188,7 @@ try {
         next: 'write spec, then gate0',
       });
       return {
-        ok: true, task: { id: taskId, mode, stateDir: relTo(project, stateDir), workdir, branch, base },
+        ok: true, task: { id: taskId, mode, isolation, stateDir: relTo(project, stateDir), workdir, branch, base },
         next: { command: `jstack gate0 ${project} --task ${taskId}`, reason: 'task created; lock G0 next', safe: true },
       };
     });
@@ -126,7 +200,8 @@ try {
     const ids = activeTaskIds(project);
     const tasks = ids.map((id) => {
       const t = resolveTask(project, ['--task', id]);
-      return { id, mode: t.task.mode || 'main', status: t.task.status || 'active', workdir: relTo(project, t.workDir), branch: t.task.branch || null, owns: t.task.owns || null };
+      const mode = t.task.mode || 'main';
+      return { id, mode, isolation: t.task.isolation || (mode === 'side' ? 'worktree' : 'main'), status: t.task.status || 'active', workdir: relTo(project, t.workDir), branch: t.task.branch || null, owns: t.task.owns || null };
     });
     const legacy = !fs.existsSync(path.join(project, '.jstack', 'tasks')) && fs.existsSync(path.join(project, 'spec.md'));
     if (legacy) tasks.push({ id: 'legacy', mode: 'main', status: 'active', workdir: '.', branch: null, owns: null });
@@ -137,7 +212,9 @@ try {
   if (sub === 'show') {
     const t = resolveTask(project, rest);
     console.log(JSON.stringify({
-      ok: true, task: t.id, legacy: t.legacy, mode: t.task.mode || 'main', status: t.task.status || 'active',
+      ok: true, task: t.id, legacy: t.legacy, mode: t.task.mode || 'main',
+      isolation: t.task.isolation || ((t.task.mode || 'main') === 'side' ? 'worktree' : 'main'),
+      explainer: t.task.explainer || null, status: t.task.status || 'active',
       workDir: t.workDir, stateDir: t.stateDir, spec: t.specPath, evidence: t.evidencePath, proof: t.proofDir,
       fields: t.task,
     }, null, 2));
@@ -215,11 +292,21 @@ try {
   if (sub === 'close') {
     const t = resolveTask(project, rest);
     const mode = t.task.mode || 'main';
+    const isolation = t.task.isolation || (mode === 'side' ? 'worktree' : 'main');
     const abandon = flags.has('abandon');
     const force = flags.has('force');
+    const promote = flags.has('promote-explainer');
     const out = withLock(project, () => {
       let merged = false;
-      if (mode === 'side') {
+      let promotePlan = null;
+      if (promote) {
+        promotePlan = explainerConflicts(t);
+        if (promotePlan.staged.length === 0) throw new TaskError(`no staged explainer files under ${relTo(project, path.join(t.stateDir, 'explainer'))}`, 'explainer');
+        if (promotePlan.conflicts.length && !force) {
+          throw new TaskError(`explainer promote blocked, shared files changed since task start: ${promotePlan.conflicts.map((c) => c.file).join(', ')} (re-run with --force to overwrite)`, 'explainer');
+        }
+      }
+      if (isolation === 'worktree') {
         if (!fs.existsSync(t.workDir)) throw new TaskError(`workdir missing: ${t.workDir}`, 'notfound');
         const dirtyTask = git(t.workDir, ['status', '--porcelain']);
         if (dirtyTask && !force) throw new TaskError('task worktree has uncommitted changes: commit them, or pass --force to discard on close', 'dirty');
@@ -242,8 +329,10 @@ try {
         }
         git(project, ['worktree', 'remove', ...(force ? ['--force'] : []), t.workDir]);
       }
+      const promoted = promote ? applyExplainer(t) : [];
       setTaskField(t.taskFile, 'Status', 'closed');
-      setTaskField(t.taskFile, 'Merge', abandon ? 'abandoned' : (mode === 'side' ? 'merged' : 'n/a'));
+      setTaskField(t.taskFile, 'Merge', abandon ? 'abandoned' : (merged ? 'merged' : 'n/a'));
+      setTaskField(t.taskFile, 'Explainer', promote ? 'promoted' : 'dropped');
       setTaskField(t.taskFile, 'Closed', new Date().toISOString().slice(0, 10));
       const archiveRoot = path.join(project, '.jstack', 'archive', 'tasks');
       fs.mkdirSync(archiveRoot, { recursive: true });
@@ -251,8 +340,11 @@ try {
       if (fs.existsSync(dest)) dest = path.join(archiveRoot, `${t.id}-${Date.now()}`);
       fs.renameSync(t.stateDir, dest);
       removeStatusRow(project, t.id);
-      appendDecision(project, `[${t.id}] closed ${abandon ? 'abandoned' : (merged ? 'merged' : 'done')} ${new Date().toISOString().slice(0, 10)}${opts.reason ? `: ${oneLine(opts.reason)}` : ''}. Archive: ${relTo(project, dest)}`);
-      return { ok: true, closed: { id: t.id, mode, merged, abandoned: abandon, archive: relTo(project, dest) }, next: { command: `jstack task list ${project}`, reason: 'task closed; pick or start the next task', safe: true } };
+      const explainerNote = promote
+        ? ` Explainer promoted: ${promoted.length} file(s)${promotePlan.conflicts.length ? ` (forced over ${promotePlan.conflicts.length} changed shared file(s))` : ''}.`
+        : '';
+      appendDecision(project, `[${t.id}] closed ${abandon ? 'abandoned' : (merged ? 'merged' : 'done')} ${new Date().toISOString().slice(0, 10)}${opts.reason ? `: ${oneLine(opts.reason)}` : ''}.${explainerNote} Archive: ${relTo(project, dest)}`);
+      return { ok: true, closed: { id: t.id, mode, isolation, merged, abandoned: abandon, explainer: promote ? 'promoted' : 'dropped', archive: relTo(project, dest) }, next: { command: `jstack task list ${project}`, reason: 'task closed; pick or start the next task', safe: true } };
     });
     console.log(JSON.stringify(out, null, 2));
     process.exit(0);

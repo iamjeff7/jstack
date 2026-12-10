@@ -149,15 +149,24 @@ export function suggestNext({ project, argv = [], command = null, result = null 
 }
 
 export function homeSuggestions(project) {
-  const primary = suggestNext({ project });
-  const out = [primary];
-  const needsTask = primary.argv[0] === 'task' && ['list', 'start'].includes(primary.argv[1]);
-  if (!needsTask) {
-    if (!primary.argv.join(' ').includes('task list')) out.push(suggest(['task', 'list', project], 'see every active task and its workdir', true));
-    if (!primary.argv.includes('gate')) out.push(suggest(['gate', project], 'check the current task end to end', true));
+  const out = [suggestNext({ project })];
+  const add = (argv, reason, safe = true) => {
+    if (out.length >= 5) return;
+    if (out.some((s) => s.argv.join(' ') === argv.join(' '))) return;
+    out.push(suggest(argv, reason, safe));
+  };
+  let t = null;
+  try { t = resolveTask(project, []); } catch { /* ambiguous or none */ }
+  if (t) {
+    add(['gate', project, '--task', t.id], 'full gate for this task', true);
+    add(['task', 'show', project, '--task', t.id], 'task state and paths', true);
+    add(['task', 'close', project, '--task', t.id, ...((t.task.mode || 'main') === 'side' ? ['--promote-explainer'] : [])], 'close the task', false);
+  } else {
+    add(['task', 'list', project], 'active tasks', true);
+    add(['task', 'start', project, '--from-prompt', '<your ask>'], 'start a new auto-named task', false);
   }
-  out.push(suggest(['help'], 'full command list', true));
-  return out.slice(0, 3);
+  add(['help'], 'all commands', true);
+  return out;
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
