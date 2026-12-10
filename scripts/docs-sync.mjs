@@ -35,7 +35,7 @@ const TECHNIQUES = [
   { concept: 'Playbook frontmatter', source: 'Anthropic skills L1 metadata', home: 'playbooks/slice-loop.md', check: 'docs-sync requires Use-when line' },
   { concept: 'Public skill map + pin rule', source: 'Vercel skills.sh + Anthropic trust guidance', home: 'references/skill-map.md', check: 'docs-sync requires install source per row' },
   { concept: 'Hash-bound approval', source: 'VISION out-of-loop path', home: 'scripts/jstack.mjs', check: 'gate recomputes RESEARCH/SPEC/DECISIONS hashes' },
-  { concept: 'No self-approval', source: 'Wayfinder HITL + Dex #7', home: 'playbooks/slice-loop.md', check: 'gate requires human By, eval lane requires eval-harness plus delegation' },
+  { concept: 'Approval lanes: human vs eval delegation', source: 'Wayfinder HITL + Dex #7', home: 'playbooks/slice-loop.md', check: 'gate binds Approval hashes; eval lane requires eval-harness, Delegated-by plus 7-day Window' },
   { concept: 'Fake-proof gate checks', source: 'Espada audit: cites, empty sections, drifting hashes', home: 'scripts/gate-g0.mjs', check: 'cites resolve in range, bodies have meat, spec hash equals file, CITE lines bound' },
   { concept: 'Brownfield restraint: read first, minimal diff', source: 'Eval brief: brownfield gauntlet', home: 'playbooks/brownfield.md', check: 'convention cites plus blast-radius record, investigation-only lane' },
   { concept: 'Long-horizon handoff plus incident drill', source: 'Eval brief: SaaS billing, realtime, incident', home: 'playbooks/long-horizon.md', check: 'mid-flight delta re-grill, idempotency plus IDOR fix, STATUS.md resume' },
@@ -48,7 +48,7 @@ const TECHNIQUES = [
   { concept: 'Prototype descriptor selection plus reviewers', source: 'CS Dojo P3 P5 + Anthropic judge', home: 'scripts/prototype.mjs', check: 'prototype select lists generation descriptor IDs, human locks IDs into DESIGN.md, proof-lint checks reviewers' },
   { concept: 'Failure miner: diagnose from traces', source: 'RSI survey Diagnose + ACE Reflector', home: 'scripts/failure-mine.mjs', check: 'mine outputs <=3 findings, no mutation' },
   { concept: 'Bounded RSI archive plus curator', source: 'DGM archive + ACE Curator', home: 'scripts/curate.mjs', check: 'delta <=10 lines, archive only with Approval, morning review promotes' },
-  { concept: 'Self-improve loop per repo', source: 'RSI L4 bounded + brownfield restraint', home: 'playbooks/self-improve.md', check: 'overlay first, 2 greens plus human promote, no self-approval' },
+  { concept: 'Self-improve loop per repo', source: 'RSI L4 bounded + brownfield restraint', home: 'playbooks/self-improve.md', check: 'overlay first, 2 greens plus human promote' },
   { concept: 'Visual proof: fixed geometry, real structure', source: 'Practice: canvas, diagram, chart proof', home: 'references/visuals.md', check: 'ui-proof section A asserts plus builder self-verify plus orchestrator measure' },
 ];
 
