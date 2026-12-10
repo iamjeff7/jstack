@@ -59,7 +59,7 @@ function oneLine(s, max = 140) {
 }
 
 function inferIsolation(text) {
-  return /(?:^|[^\w])\.jstack\b|\bexplainer\b|\bcurat(?:e|or|ion)\b|\bdocs?\b/i.test(text) ? 'state' : 'worktree';
+  return /(?:^|[^\w])\.jstack\b|\bexplainers?\b|\bcurat(?:e|or|ion)\b|\bdocs?\b/i.test(text) ? 'state' : 'worktree';
 }
 
 function listFiles(root) {
@@ -80,22 +80,22 @@ function fileHash(p) {
   return createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 12);
 }
 
-function writeExplainerManifest(project, stateDir) {
-  const shared = path.join(project, '.jstack', 'explainer');
+function writeExplainersManifest(project, stateDir) {
+  const shared = path.join(project, '.jstack', 'explainers');
   const files = {};
   for (const f of listFiles(shared)) files[f] = fileHash(path.join(shared, f));
   fs.writeFileSync(
-    path.join(stateDir, 'explainer-manifest.json'),
-    JSON.stringify({ created: new Date().toISOString(), shared: '.jstack/explainer', files }, null, 2) + '\n',
+    path.join(stateDir, 'explainers-manifest.json'),
+    JSON.stringify({ created: new Date().toISOString(), shared: '.jstack/explainers', files }, null, 2) + '\n',
   );
 }
 
-function explainerConflicts(t) {
-  const shared = path.join(t.project, '.jstack', 'explainer');
-  const staged = path.join(t.stateDir, 'explainer');
+function explainersConflicts(t) {
+  const shared = path.join(t.project, '.jstack', 'explainers');
+  const staged = path.join(t.stateDir, 'explainers');
   const files = listFiles(staged);
   if (files.length === 0) return { staged: [], conflicts: [] };
-  const manifestPath = path.join(t.stateDir, 'explainer-manifest.json');
+  const manifestPath = path.join(t.stateDir, 'explainers-manifest.json');
   let manifest = { files: {} };
   if (fs.existsSync(manifestPath)) {
     try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { /* empty manifest */ }
@@ -106,20 +106,20 @@ function explainerConflicts(t) {
     if (!fs.existsSync(target)) continue;
     const base = (manifest.files || {})[f];
     const now = fileHash(target);
-    if (base === undefined || base !== now) conflicts.push({ file: `.jstack/explainer/${f}`, base: base ?? null, now });
+    if (base === undefined || base !== now) conflicts.push({ file: `.jstack/explainers/${f}`, base: base ?? null, now });
   }
   return { staged: files, conflicts };
 }
 
-function applyExplainer(t) {
-  const shared = path.join(t.project, '.jstack', 'explainer');
-  const staged = path.join(t.stateDir, 'explainer');
+function applyExplainers(t) {
+  const shared = path.join(t.project, '.jstack', 'explainers');
+  const staged = path.join(t.stateDir, 'explainers');
   const promoted = [];
   for (const f of listFiles(staged)) {
     const target = path.join(shared, f);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(path.join(staged, f), target);
-    promoted.push(`.jstack/explainer/${f}`);
+    promoted.push(`.jstack/explainers/${f}`);
   }
   return promoted;
 }
@@ -173,7 +173,7 @@ try {
         writeTemplate('plan', path.join(stateDir, 'PLAN.md'));
         writeTemplate('progress', path.join(stateDir, 'PROGRESS.md'));
         writeTemplate('evidence', path.join(stateDir, 'EVIDENCE.md'));
-        if (mode === 'side') writeExplainerManifest(project, stateDir);
+        if (mode === 'side') writeExplainersManifest(project, stateDir);
         if (isolation === 'worktree') {
           const root = git(project, ['rev-parse', '--show-toplevel']);
           git(root, ['worktree', 'add', '-b', branch, worktree, base]);
@@ -300,8 +300,8 @@ try {
       let merged = false;
       let promotePlan = null;
       if (promote) {
-        promotePlan = explainerConflicts(t);
-        if (promotePlan.staged.length === 0) throw new TaskError(`no staged explainer files under ${relTo(project, path.join(t.stateDir, 'explainer'))}`, 'explainer');
+        promotePlan = explainersConflicts(t);
+        if (promotePlan.staged.length === 0) throw new TaskError(`no staged explainer files under ${relTo(project, path.join(t.stateDir, 'explainers'))}`, 'explainer');
         if (promotePlan.conflicts.length && !force) {
           throw new TaskError(`explainer promote blocked, shared files changed since task start: ${promotePlan.conflicts.map((c) => c.file).join(', ')} (re-run with --force to overwrite)`, 'explainer');
         }
@@ -329,7 +329,7 @@ try {
         }
         git(project, ['worktree', 'remove', ...(force ? ['--force'] : []), t.workDir]);
       }
-      const promoted = promote ? applyExplainer(t) : [];
+      const promoted = promote ? applyExplainers(t) : [];
       setTaskField(t.taskFile, 'Status', 'closed');
       setTaskField(t.taskFile, 'Merge', abandon ? 'abandoned' : (merged ? 'merged' : 'n/a'));
       setTaskField(t.taskFile, 'Explainer', promote ? 'promoted' : 'dropped');
