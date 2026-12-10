@@ -23,8 +23,8 @@ Local (this project only, travels with the repo):
 node scripts/install.mjs --local <projectDir>
 ```
 
-Both install the `jstack` skill, the `/jstack` plus `/setup-jstack`
-commands, and the `@jstack` reference. Project installs win over global on
+Both install the `jstack` skill, the `/setup-jstack` command, and the
+`@jstack` reference. Project installs win over global on
 name clashes. Idempotent, safe to re-run.
 
 ## 3. Setup
