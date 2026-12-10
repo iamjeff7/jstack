@@ -212,6 +212,7 @@ export function copyTemplate(name, dest) {
 
 export function ensureProjectState(project) {
   fs.mkdirSync(path.join(project, '.jstack'), { recursive: true });
+  fs.mkdirSync(path.join(project, '.jstack', 'explainers'), { recursive: true });
   for (const [name, file] of [['decisions', 'DECISIONS.md'], ['status', 'STATUS.md']]) {
     const dest = path.join(project, '.jstack', file);
     if (!fs.existsSync(dest)) copyTemplate(name, dest);

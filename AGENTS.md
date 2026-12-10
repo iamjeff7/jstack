@@ -21,7 +21,7 @@ G0-SPEC research approved before spec locks. G1-BUILD boot plus type plus lint p
 
 ## State files
 
-Per task in `<project>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md (gate input), PLAN.md (G0 task map), PROGRESS.md (active cycle), spec.md, EVIDENCE.md, proof/, plus staged explainer/. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, explainer/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
+Per task in `<project>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md (gate input), PLAN.md (G0 task map), PROGRESS.md (active cycle), spec.md, EVIDENCE.md, proof/, plus staged explainers/. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, explainers/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
 Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>"`), never asked of the human. Legacy flat projects resolve as task `legacy`; run `jstack migrate <dir> --apply`. Every command prints a `next:` suggestion; relay it.
 
 ## Docs map

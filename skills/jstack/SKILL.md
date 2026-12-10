@@ -18,7 +18,7 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
     - Run `node <jstack>/scripts/jstack.mjs task list <projectDir>`. If no task exists, derive a slug from the human's ask yourself and run `task start <projectDir> --from-prompt "<verbatim ask>"`. Never ask the human to name a task.
     - State lives in `<projectDir>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, spec.md, EVIDENCE.md, proof/. Project-level: STATUS.md (active task table) and DECISIONS.md. Legacy flat layout resolves as task `legacy`; migrate with `jstack migrate`.
     - Side task: code edits happen in the worktree, jstack state stays in the main project. Run jstack with the main project path, or load env from `task env <id>`.
-    - Shared explainer: `.jstack/explainer/` is one notebook. Side tasks write only `.jstack/tasks/<id>/explainer/`, then `task close <id> --promote-explainer` at the end. Conflict refuses unless forced.
+    - Shared explainers: `.jstack/explainers/` is one notebook. Side tasks write only `.jstack/tasks/<id>/explainers/`, then `task close <id> --promote-explainer` at the end. Conflict refuses unless forced.
     - Main vs side: if another task is already active, ask once: continue the main task, or start a side task in its own worktree? Recommend side when the files are unrelated. `task start` defaults to main, `--side` makes the worktree. Never ask for a name.
     - Create any absent dir/file from `core/` templates (`task template <name>`), then continue.
     - After every jstack command, relay its `next:` line as the next action. Silent suggestions are a bug.
