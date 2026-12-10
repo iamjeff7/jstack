@@ -6,7 +6,7 @@
   - [ ] Loops bound max 3 + escalate via proof-lint loops/escalated + slice-loop
   - [ ] Routing table via roles/README + slice-loop step 0 + skill-map
   - [ ] Orchestrator verbatim via research-template + slice-loop step 8
-  - [ ] Evaluator via best-of-n.mjs descriptor selection + prototype next lock check + proof-lint reviewers + targets
+  - [ ] Evaluator via prototype select descriptor listing + prototype next lock check + proof-lint reviewers + targets
 - [ ] Plan C - runtime hardening (out-of-the-loop path)
   - [ ] Replace copy-paste Approval with request_approval tool + task-scoped expiring delegation, CODEOWNERS, signed By
   - [ ] Add session.state + output_key unique keys, task/progress ledgers, condensed summaries only

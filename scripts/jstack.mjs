@@ -28,8 +28,7 @@ const COMMANDS = {
   eval: { script: 'eval-loop.mjs', use: 'jstack eval <projectDir> [--task <id>] --loops <N> | --until <time> [--apply]', mutates: 'writes task eval-runs/ plus archive/deltas with --apply' },
   curate: { script: 'curate.mjs', use: `jstack curate <projectDir> [--task <id>] --finding '<json>' [--apply] [--eval]`, mutates: 'writes .jstack/archive/deltas/ only with --apply' },
   lane: { script: 'lane-lint.mjs', use: 'jstack lane <projectDir> [--task <id>]', mutates: false },
-  best: { script: 'best-of-n.mjs', use: 'jstack best <projectDir> --task <id> --prototype <component>', mutates: false },
-  prototype: { script: 'prototype.mjs', use: 'jstack prototype next <projectDir> --task <id> --component <name>', mutates: 'writes task prototypes/<component>/DESIGN.md' },
+  prototype: { script: 'prototype.mjs', use: 'jstack prototype <next|select> <projectDir> --task <id> [--component|--prototype <name>]', mutates: 'next writes task prototypes/<component>/DESIGN.md; select writes nothing' },
   explainer: { script: 'explainer.mjs', use: 'jstack explainer promote <projectDir> [--task <id>] [--explainer <path> ...] [--apply] [--force]', mutates: 'writes .jstack/explainers/ only with --apply' },
   task: { script: 'task.mjs', use: 'jstack task <start|list|show|env|rename|template|set|close> [projectDir] [flags]', mutates: 'writes .jstack state plus worktrees' },
   tasklint: { script: 'task-lint.mjs', use: 'jstack tasklint <projectDir>', mutates: false },
@@ -51,7 +50,7 @@ if (!cmd) {
 }
 
 if (cmd === 'help' || !COMMANDS[cmd]) {
-  console.error('usage: node scripts/jstack.mjs <gate|gate0|proof|contract|lane|best|prototype|explainer|mine|curate|eval|task|tasklint|migrate|next|sha|models|docs> [args...]');
+  console.error('usage: node scripts/jstack.mjs <gate|gate0|proof|contract|lane|prototype|explainer|mine|curate|eval|task|tasklint|migrate|next|sha|models|docs> [args...]');
   for (const v of Object.values(COMMANDS)) console.error(`  ${v.use}  (mutates: ${v.mutates})`);
   process.exit(cmd === 'help' ? 0 : 2);
 }
