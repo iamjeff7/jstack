@@ -71,7 +71,8 @@ Human lane:
 Approved: yes
 Date: YYYY-MM-DD
 By: <human name>
-4. Run `node scripts/jstack.mjs sha <projectDir>`. Add SPEC, DECISIONS, and CITE lines first, then the RESEARCH line last: it is excluded from its own hash, the other Approval lines are not.
+4. Run `node scripts/jstack.mjs sha <projectDir>`. Add CITE lines first, then `node scripts/jstack.mjs sha <projectDir> --sync` rewrites RESEARCH, SPEC and DECISIONS in dependency order (RESEARCH is excluded from its own hash, the others are not). It preserves Approved, Date and By.
+5. Cites are `path:line`. `.../path/file.sql:36` resolves from the project root; other paths resolve from the task workdir, then the project root. gate0 rejects an unresolved cite and prints the full expected path before the approval round.
 RESEARCH: <sha>
 SPEC: <sha>
 DECISIONS: <sha>

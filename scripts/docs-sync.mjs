@@ -51,6 +51,11 @@ const TECHNIQUES = [
   { concept: 'Self-improve loop per repo', source: 'RSI L4 bounded + brownfield restraint', home: 'playbooks/self-improve.md', check: 'overlay first, 2 greens plus human promote' },
   { concept: 'Visual proof: fixed geometry, real structure', source: 'Practice: canvas, diagram, chart proof', home: 'references/visuals.md', check: 'ui-proof section A asserts plus builder self-verify plus orchestrator measure' },
   { concept: 'Visual explainer notebook: scale, KaTeX, QA', source: 'Practice: ADHD-friendly teaching', home: 'playbooks/visual-explainer.md', check: 'topic folder under .jstack/explainers, local KaTeX, subagent visual QA' },
+  { concept: 'Deliverables plus sub-task lifecycle', source: 'Practice: acceptance units and bounded cycles', home: 'scripts/lib/deliverables.mjs', check: 'gate red on open deliverable; subtask close needs proof and closed steps' },
+  { concept: 'Deliverable-scoped proof mapping', source: 'Practice: proof-to-acceptance trace', home: 'scripts/proof-lint.mjs', check: 'deliverable tags known, shot coverage per deliverable, per-deliverable summary' },
+  { concept: 'Metric contract as state', source: 'Practice: dashboard contract memory', home: 'core/metrics-template.md', check: 'jstack metrics formula plus exactly one owner plus every tab metric displayed' },
+  { concept: 'Dependency-ordered hash sync', source: 'Practice: hash-bound approval', home: 'scripts/jstack.mjs', check: 'jstack sha --sync stable, human Approved/Date/By preserved' },
+  { concept: 'Cite shorthand before approval', source: 'Practice: pre-gate path lint', home: 'scripts/lib/task.mjs', check: '.../ resolves from project root or gate0 names the full expected path' },
 ];
 
 function render() {

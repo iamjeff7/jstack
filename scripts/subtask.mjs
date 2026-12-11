@@ -1,0 +1,262 @@
+#!/usr/bin/env node
+/* Sub-task lifecycle. One bounded work cycle toward exactly one deliverable.
+ * Call when: a deliverable needs a scoped cycle (start), status (show), or proof-backed close.
+ * Do not call: to create a second task; sub-task state lives in the same task directory.
+ * Usage: node scripts/subtask.mjs <start|show|close> <projectDir> --task <id> --deliverable <D> [--from-prompt "<ask>"] [--subtask <D.n>]
+ *   start:  --deliverable <D> --from-prompt "<ask>" [--name <slug>] [--spec <pointer>]
+ *   show:   [--deliverable <D>] [--subtask <D.n>]
+ *   close:  --deliverable <D> [--subtask <D.n>] [--reason "<text>"]
+ * Reads/writes TASK.md, PROGRESS.md, EVIDENCE.md, proof/results.json and subtasks/ under the task dir.
+ * Output: JSON { ok, ... } on stdout. Exit 0 ok, 1 fail, 2 usage.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  parseArgs, printError, relTo, resolveTask, slugify, TaskError,
+} from './lib/task.mjs';
+import {
+  addDeliverable, addSubtask, ensureDeliverablesSection, findDeliverable, findSubtask,
+  nextSubtaskId, readDeliverables, setDeliverableStatus, summary,
+} from './lib/deliverables.mjs';
+
+const VALUE_FLAGS = ['project', 'task', 'deliverable', 'from-prompt', 'name', 'spec', 'subtask', 'reason'];
+const argv = process.argv.slice(2);
+const sub = argv[0];
+const rest = argv.slice(1);
+const KNOWN = ['start', 'show', 'close'];
+if (!KNOWN.includes(sub)) {
+  console.error(`usage: node scripts/subtask.mjs <${KNOWN.join('|')}> [projectDir] --task <id> --deliverable <D> [--from-prompt "<ask>"]`);
+  process.exit(2);
+}
+
+const oneLine = (s, max = 140) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const idRe = (id) => new RegExp(`(?:^|\\s)${esc(id)}(?=\\s|$)`);
+
+function section(lines, startAt, stopRe) {
+  let end = lines.findIndex((l, i) => i > startAt && stopRe.test(l));
+  if (end < 0) end = lines.length;
+  return { start: startAt, end, lines: lines.slice(startAt, end) };
+}
+
+function progressCycle(text, id) {
+  const lines = text.split(/\r?\n/);
+  const re = idRe(id);
+  const at = lines.findIndex((l) => /^##\s+/.test(l) && re.test(l));
+  if (at < 0) return null;
+  return section(lines, at, /^##\s+/);
+}
+
+function evidenceSection(text, id) {
+  const lines = text.split(/\r?\n/);
+  const at = lines.findIndex((l) => new RegExp(`^###\\s+${esc(id)}\\s*$`, 'i').test(l));
+  if (at < 0) return null;
+  return section(lines, at, /^##\s+|^###\s+/);
+}
+
+function removeSection(file, sec) {
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  lines.splice(sec.start, sec.end - sec.start);
+  fs.writeFileSync(file, lines.join('\n'));
+}
+
+function appendBlock(file, block) {
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\s*$/, '') : '';
+  fs.writeFileSync(file, `${text}\n\n${block.replace(/\s*$/, '')}\n`);
+}
+
+function promptSteps(prompt) {
+  const parts = String(prompt || '').split(/[;\n]+/).map((s) => s.trim()).filter(Boolean);
+  return parts.length ? parts : [oneLine(prompt)];
+}
+
+function proofTags(proofDir) {
+  const file = path.join(proofDir, 'results.json');
+  if (!fs.existsSync(file)) return null;
+  let results;
+  try { results = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new TaskError(`bad proof/results.json: ${file}`, 'proof'); }
+  const tags = new Set();
+  const collect = (value) => {
+    const arr = Array.isArray(value)
+      ? value
+      : value && typeof value === 'object' ? Object.entries(value).map(([k, v]) => ({ file: k, ...(v || {}) })) : [];
+    for (const item of arr) {
+      if (item && typeof item === 'object') {
+        for (const key of ['deliverable', 'deliverables']) {
+          const v = item[key];
+          if (Array.isArray(v)) v.forEach((x) => tags.add(String(x).toUpperCase()));
+          else if (v) tags.add(String(v).toUpperCase());
+        }
+      }
+    }
+  };
+  collect(results.shots);
+  collect(results.journeys);
+  return { tags, results };
+}
+
+function hasNoUiProof(t) {
+  const spec = fs.existsSync(t.specPath) ? fs.readFileSync(t.specPath, 'utf8') : '';
+  return /^no-ui-proof:\s*true\s*$/m.test(spec) && /^no-ui-proof-reason:\s*\S+/m.test(spec);
+}
+
+function evidenceIndex(t, deliverableId, subtaskId) {
+  const file = t.evidencePath;
+  const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/) : [];
+  let at = lines.findIndex((l) => /^##\s+Deliverable index\s*$/.test(l));
+  if (at < 0) {
+    lines.push('', '## Deliverable index');
+    at = lines.length - 1;
+  }
+  let end = lines.findIndex((l, i) => i > at && /^##\s+/.test(l));
+  if (end < 0) end = lines.length;
+  const group = new RegExp(`^###\\s+${esc(deliverableId)}\\s*$`, 'i');
+  let g = lines.findIndex((l, i) => i > at && i < end && group.test(l));
+  const line = `- ${subtaskId}: archived ${new Date().toISOString().slice(0, 10)} -> subtasks/${subtaskId}/`;
+  if (g < 0) {
+    while (end > at + 1 && lines[end - 1].trim() === '') end--;
+    lines.splice(end, 0, '', `### ${deliverableId}`, line);
+  } else {
+    let gEnd = lines.findIndex((l, i) => i > g && /^###\s+|^##\s+/.test(l));
+    if (gEnd < 0) gEnd = lines.length;
+    while (gEnd > g + 1 && lines[gEnd - 1].trim() === '') gEnd--;
+    lines.splice(gEnd, 0, line);
+  }
+  fs.writeFileSync(file, lines.join('\n'));
+}
+
+try {
+  const { opts, pos } = parseArgs(rest, VALUE_FLAGS);
+  const project = path.resolve(
+    typeof opts.project === 'string' ? opts.project
+      : process.env.JSTACK_PROJECT || pos[0] || process.cwd(),
+  );
+  const t = resolveTask(project, rest);
+  const deliverableId = opts.deliverable ? String(opts.deliverable).toUpperCase() : null;
+
+  if (sub === 'start') {
+    if (!deliverableId) throw new TaskError('subtask start needs --deliverable <D>', 'args');
+    const prompt = oneLine(opts['from-prompt'] || '');
+    if (!prompt) throw new TaskError('subtask start needs --from-prompt "<ask>"', 'args');
+    let parsed = readDeliverables(t.taskFile);
+    if (!parsed.present) {
+      ensureDeliverablesSection(t.taskFile, { id: 'D1', outcome: prompt, spec: 'spec.md' });
+      parsed = readDeliverables(t.taskFile);
+    }
+    let d = findDeliverable(parsed, deliverableId);
+    if (!d && deliverableId === 'D1' && parsed.deliverables.length === 0) {
+      addDeliverable(t.taskFile, { id: 'D1', outcome: prompt, spec: 'spec.md' });
+      parsed = readDeliverables(t.taskFile);
+      d = findDeliverable(parsed, deliverableId);
+    }
+    if (!d) throw new TaskError(`deliverable not found: ${deliverableId} (add it to TASK.md ## Deliverables)`, 'deliverable');
+    if (d.status === 'DONE') throw new TaskError(`deliverable ${d.id} is DONE; open a new deliverable before starting more work`, 'refused');
+    const id = nextSubtaskId(parsed, d.id);
+    const spec = typeof opts.spec === 'string' ? opts.spec : 'spec.md';
+    const outcome = oneLine(opts.name || prompt, 120);
+    const slug = slugify(opts.name || prompt, { maxWords: 5 }).replace(/^\d{4}-\d{2}-\d{2}-/, '');
+    addSubtask(t.taskFile, d.id, { id, outcome, spec });
+    const steps = promptSteps(prompt);
+    appendBlock(t.progressPath, [
+      `## ${new Date().toISOString().slice(0, 10)} ${id} ${slug}`,
+      '',
+      `- Deliverable: ${d.id}`,
+      '- Status: OPEN',
+      '- Steps:',
+      ...steps.map((s) => `  - [ ] ${s}`),
+    ].join('\n'));
+    appendBlock(t.evidencePath, [`### ${id}`, '', `- Deliverable: ${d.id}`, '- Status: OPEN', '- Proof: pending'].join('\n'));
+    const after = readDeliverables(t.taskFile);
+    console.log(JSON.stringify({
+      ok: true, task: t.id, deliverable: d.id, subtask: id, slug, steps,
+      state: summary(after),
+      next: { command: `jstack subtask close ${project} --task ${t.id} --deliverable ${d.id} --subtask ${id}`, reason: 'work the steps, record proof, then close the sub-task', safe: false },
+    }, null, 2));
+    process.exit(0);
+  }
+
+  if (sub === 'show') {
+    const parsed = readDeliverables(t.taskFile);
+    const subId = opts.subtask ? String(opts.subtask).toUpperCase() : null;
+    let view = summary(parsed);
+    if (deliverableId) view = view.filter((d) => d.id === deliverableId);
+    if (subId) view = view.map((d) => ({ ...d, subtasks: d.subtasks.filter((s) => s.id === subId) })).filter((d) => d.subtasks.length);
+    const tags = proofTags(t.proofDir);
+    console.log(JSON.stringify({
+      ok: true, task: t.id, present: parsed.present, implicit: parsed.implicit,
+      deliverables: view, proofDeliverables: tags ? [...tags.tags].sort() : [],
+      next: { command: `jstack subtask start ${project} --task ${t.id} --deliverable ${deliverableId || 'D1'} --from-prompt "<ask>"`, reason: 'open the next bounded cycle', safe: false },
+    }, null, 2));
+    process.exit(0);
+  }
+
+  if (sub === 'close') {
+    if (!deliverableId) throw new TaskError('subtask close needs --deliverable <D>', 'args');
+    let parsed = readDeliverables(t.taskFile);
+    let d = findDeliverable(parsed, deliverableId);
+    if (!d) throw new TaskError(`deliverable not found: ${deliverableId}`, 'deliverable');
+    if (d.status === 'DONE') throw new TaskError(`deliverable ${d.id} is already DONE`, 'refused');
+    let target = null;
+    if (opts.subtask) {
+      const hit = findSubtask(parsed, opts.subtask);
+      if (!hit || hit.deliverable.id !== d.id) throw new TaskError(`sub-task ${opts.subtask} is not under deliverable ${d.id}`, 'notfound');
+      if (hit.subtask.status === 'DONE') throw new TaskError(`sub-task ${hit.subtask.id} is already DONE`, 'refused');
+      target = hit.subtask;
+    } else {
+      const open = d.subtasks.filter((s) => s.status !== 'DONE');
+      if (open.length > 1) throw new TaskError(`deliverable ${d.id} has ${open.length} open sub-tasks (${open.map((s) => s.id).join(', ')}); pass --subtask <id>`, 'ambiguous');
+      target = open[0] || null;
+    }
+    const tags = proofTags(t.proofDir);
+    if (!tags && !hasNoUiProof(t)) throw new TaskError(`subtask close needs proof/results.json covering ${d.id} (or no-ui-proof: true plus reason in spec.md)`, 'proof');
+    if (tags && !tags.tags.has(d.id)) throw new TaskError(`proof/results.json has no entry tagged deliverable: ${d.id}`, 'proof');
+
+    const archived = [];
+    if (target) {
+      const cycle = progressCycle(fs.readFileSync(t.progressPath, 'utf8'), target.id);
+      if (cycle) {
+        const openSteps = cycle.lines.filter((l) => /^\s*-\s*\[ \]/.test(l)).map((l) => l.replace(/^\s*-\s*\[ \]\s*/, '').trim());
+        if (openSteps.length) throw new TaskError(`sub-task ${target.id} has open required steps: ${openSteps.join('; ')}`, 'steps');
+      }
+      const dir = path.join(t.stateDir, 'subtasks', target.id);
+      fs.mkdirSync(dir, { recursive: true });
+      if (cycle) {
+        const body = cycle.lines.join('\n').replace(/^- Status: OPEN$/m, '- Status: DONE');
+        fs.writeFileSync(path.join(dir, 'PROGRESS.md'), `${body.replace(/\s*$/, '')}\n`);
+        removeSection(t.progressPath, cycle);
+        archived.push(relTo(t.project, path.join(dir, 'PROGRESS.md')));
+      }
+      const evText = fs.existsSync(t.evidencePath) ? fs.readFileSync(t.evidencePath, 'utf8') : '';
+      const ev = evidenceSection(evText, target.id);
+      if (ev) {
+        const body = ev.lines.join('\n')
+          .replace(/^- Status: OPEN$/m, '- Status: DONE')
+          .replace(/^- Proof: pending$/m, `- Proof: proof/results.json (deliverable ${d.id})`);
+        fs.writeFileSync(path.join(dir, 'EVIDENCE.md'), `${body.replace(/\s*$/, '')}\n`);
+        removeSection(t.evidencePath, ev);
+        archived.push(relTo(t.project, path.join(dir, 'EVIDENCE.md')));
+        evidenceIndex(t, d.id, target.id);
+      }
+      setDeliverableStatus(t.taskFile, target.id, 'DONE');
+    }
+    parsed = readDeliverables(t.taskFile);
+    d = findDeliverable(parsed, d.id);
+    const allDone = d.subtasks.every((s) => s.status === 'DONE');
+    if (allDone && (tags ? tags.tags.has(d.id) : hasNoUiProof(t))) {
+      setDeliverableStatus(t.taskFile, d.id, 'DONE');
+    }
+    parsed = readDeliverables(t.taskFile);
+    const final = findDeliverable(parsed, d.id);
+    const allDeliverablesDone = parsed.deliverables.every((x) => x.status === 'DONE');
+    console.log(JSON.stringify({
+      ok: true, task: t.id, deliverable: final.id, deliverableStatus: final.status,
+      subtask: target ? target.id : null, archived,
+      state: summary(parsed),
+      next: { command: allDeliverablesDone ? `jstack task close ${project} --task ${t.id}` : `jstack subtask start ${project} --task ${t.id} --deliverable ${final.status === 'DONE' ? (parsed.deliverables.find((x) => x.status !== 'DONE') || final).id : final.id} --from-prompt "<ask>"`, reason: allDeliverablesDone ? 'all deliverables done; close the task' : 'deliverable still open; continue its sub-tasks', safe: false },
+    }, null, 2));
+    process.exit(0);
+  }
+} catch (e) {
+  printError(e);
+  process.exit(1);
+}

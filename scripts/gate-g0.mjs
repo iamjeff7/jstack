@@ -90,7 +90,11 @@ if (research) {
     const f = c.replace(/:\d+$/, '');
     const n = parseInt(c.replace(/^.*:/, ''), 10);
     const real = resolveCite(f);
-    if (!real) { errors.push(`RESEARCH.md cite resolves nowhere: ${c}`); continue; }
+    if (!real) {
+      const rel = f.replace(/^(?:\.\.\.|…)[\\/]/, '');
+      errors.push(`RESEARCH.md cite resolves nowhere: ${c} (expected ${path.join(proj, rel)}; ".../" prefix resolves from project root, otherwise the path is relative to the workdir or project)`);
+      continue;
+    }
     const lines = fs.readFileSync(real, 'utf8').split('\n').length;
     if (!(n >= 1 && n <= lines)) errors.push(`RESEARCH.md cite line out of range: ${c} (file has ${lines})`);
   }
