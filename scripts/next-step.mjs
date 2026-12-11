@@ -140,7 +140,7 @@ export function suggestNext({ project, argv = [], command = null, result = null 
   }
   const research = fs.readFileSync(t.researchPath, 'utf8');
   if (!/^Approved:\s*yes(-eval)?\s*$/m.test(research)) {
-    return suggest(['gate0', project, '--task', id], 'research not approved; ask the human for the Approval block, then gate0', true);
+    return suggest(['gate0', project, '--task', id], 'research not approved; list paths, get human yes, write Approval, then gate0', true);
   }
   if (!exists(path.join(t.proofDir, 'results.json'))) {
     return suggest(['proof', project, '--task', id], 'no proof results yet; run the proof script, then lint it', false);

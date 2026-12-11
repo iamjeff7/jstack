@@ -36,7 +36,9 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
 4. Grill intent (slice-loop 1/11/12): max 3 short questions per round with a
    recommended answer each, minimum 2 rounds, round 2 challenges round 1.
    Facts come from subagents, decisions belong to the human. Lock G0 only on
-   explicit human yes with an empty frontier. Agent never writes Approval lines.
+   explicit human yes with an empty frontier. After the yes, list relative paths
+   for the human to read and write the Approval block from `jstack sha` output.
+   Never write Approval before the yes.
 5. One-page spec with testable criteria, slices under 200 lines or 5 files,
    TDD, fast checks, E2E journeys plus asserts, contract diff, reviewer plus
    critic, close with EVIDENCE.md: 2 consecutive green proof runs, risks,

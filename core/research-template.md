@@ -62,11 +62,22 @@ Work ruled beyond the destination. Closed, never graduates. Returns only if the 
 
 ## Approval
 
+The human never edits this section by hand. The agent records approval after an explicit yes in chat.
+
 Human lane:
+1. List the relative paths to review: RESEARCH.md, spec.md, PLAN.md, DECISIONS.md.
+2. Encourage the human to read them, then ask for affirmation with a normal chat prompt or the host's interactive question tool.
+3. Only after an explicit yes, write (use `git config user.name` for By, or ask):
 Approved: yes
 Date: YYYY-MM-DD
-By: human name
-Agent leaves Approved: no until the human replies in chat, then pastes the human block verbatim. Agent writing Approved: yes is gate fraud.
+By: <human name>
+4. Run `node scripts/jstack.mjs sha <projectDir>`. Add SPEC, DECISIONS, and CITE lines first, then the RESEARCH line last: it is excluded from its own hash, the other Approval lines are not.
+RESEARCH: <sha>
+SPEC: <sha>
+DECISIONS: <sha>
+CITE <path:line> <sha>
+
+Leave Approved: no before the yes. Writing Approved: yes without the human's explicit yes is gate fraud.
 
 Eval lane (--eval under evals/ only, for overnight drills):
 Approved: yes-eval
@@ -74,11 +85,5 @@ Date: YYYY-MM-DD
 By: eval-harness
 Delegated-by: human name
 Window: YYYY-MM-DD
-Harness signs as eval-harness under prior delegation. Never write a human name in By. Window expires after 7 days.
-Hashes from `node scripts/jstack.mjs sha <projectDir>`, one per line:
-RESEARCH: <sha>
-SPEC: <sha>
-DECISIONS: <sha>
-CITE lines, one per cited file, pasted from `jstack sha` output:
-CITE <path:line> <sha>
+Harness signs as eval-harness under prior delegation. Never write a human name in By. Window expires after 7 days. Add the same hash plus CITE lines from `jstack sha`.
 Gate recomputes over content minus the RESEARCH/SPEC/DECISIONS lines, and fails on mismatch. Re-run sha after any edit, then re-approve.
