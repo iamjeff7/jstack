@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { makeTask, run, taskFile, tempDir, write, writeProof } from './helpers.mjs';
+
+function checkCycle(project, id) {
+  const file = path.join(project, '.jstack', 'tasks', 'demo', 'PROGRESS.md');
+  const text = fs.readFileSync(file, 'utf8');
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => l.startsWith('## ') && l.includes(id));
+  assert.ok(at >= 0, `cycle ${id} exists`);
+  for (let i = at; i < lines.length && (i === at || !lines[i].startsWith('## ')); i++) {
+    lines[i] = lines[i].replace('- [ ]', '- [x]');
+  }
+  fs.writeFileSync(file, lines.join('\n'));
+}
+
+test('subtask start derives IDs, opens progress and evidence, and refuses a DONE deliverable', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project);
+
+  const a = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'build the endpoint']);
+  assert.equal(a.code, 0, a.stdout);
+  assert.equal(a.json.subtask, 'D1.1');
+
+  const b = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'render the form']);
+  assert.equal(b.code, 0, b.stdout);
+  assert.equal(b.json.subtask, 'D1.2');
+
+  const task = fs.readFileSync(taskFile(project), 'utf8');
+  assert.match(task, /#### D1\.1: build the endpoint/);
+  assert.match(task, /#### D1\.2: render the form/);
+  const progress = fs.readFileSync(path.join(project, '.jstack', 'tasks', 'demo', 'PROGRESS.md'), 'utf8');
+  assert.match(progress, /## \d{4}-\d{2}-\d{2} D1\.1 build-endpoint/);
+  const evidence = fs.readFileSync(path.join(project, '.jstack', 'tasks', 'demo', 'EVIDENCE.md'), 'utf8');
+  assert.match(evidence, /### D1\.1/);
+
+  const show = run(['subtask', 'show', project, '--task', 'demo', '--deliverable', 'D1']);
+  assert.equal(show.code, 0);
+  assert.equal(show.json.deliverables[0].subtasks.length, 2);
+
+  // Close both, then the deliverable is DONE and start refuses.
+  checkCycle(project, 'D1.1');
+  checkCycle(project, 'D1.2');
+  assert.equal(run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.1']).code, 0);
+  assert.equal(run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.2']).code, 0);
+  const refused = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'more work'], { expect: 1 });
+  assert.match(JSON.stringify(refused.json), /DONE/);
+});
+
+test('subtask close refuses open required steps and missing proof', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  const started = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'one step; another step']);
+  assert.equal(started.code, 0, started.stdout);
+  assert.equal(started.json.steps.length, 2);
+
+  const noProof = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1'], { expect: 1 });
+  assert.match(JSON.stringify(noProof.json), /proof/i);
+
+  writeProof(project);
+  const openSteps = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1'], { expect: 1 });
+  assert.match(JSON.stringify(openSteps.json), /open required steps/);
+
+  checkCycle(project, 'D1.1');
+  const closed = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1']);
+  assert.equal(closed.code, 0, closed.stdout);
+  assert.equal(closed.json.deliverableStatus, 'DONE');
+  assert.ok(fs.existsSync(path.join(project, '.jstack', 'tasks', 'demo', 'subtasks', 'D1.1', 'PROGRESS.md')));
+  assert.ok(fs.existsSync(path.join(project, '.jstack', 'tasks', 'demo', 'subtasks', 'D1.1', 'EVIDENCE.md')));
+  const evidence = fs.readFileSync(path.join(project, '.jstack', 'tasks', 'demo', 'EVIDENCE.md'), 'utf8');
+  assert.match(evidence, /## Deliverable index/);
+  assert.match(evidence, /D1\.1: archived/);
+});
+
+test('subtask start creates D1 for a task with no Deliverables section', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: null });
+  writeProof(project);
+  const started = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'first cycle']);
+  assert.equal(started.code, 0, started.stdout);
+  const task = fs.readFileSync(taskFile(project), 'utf8');
+  assert.match(task, /## Deliverables/);
+  assert.match(task, /### D1: first cycle/);
+  assert.match(task, /#### D1\.1: first cycle/);
+});
+
+test('subtask close needs an explicit sub-task when several are open', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project);
+  run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'one']);
+  run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'two']);
+  const ambiguous = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1'], { expect: 1 });
+  assert.match(JSON.stringify(ambiguous.json), /--subtask/);
+});

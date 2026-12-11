@@ -298,19 +298,22 @@ export function withLock(project, fn) {
 }
 
 export function resolveCitePath(project, workDir, frameworkRoot, f) {
-  for (const base of [...new Set([workDir, project])]) {
+  // Documented shorthand: ".../path" resolves from the project root.
+  const rootPrefix = /^(?:\.\.\.|…)[\\/]/.test(f);
+  const rel = rootPrefix ? f.replace(/^(?:\.\.\.|…)[\\/]/, '') : f;
+  for (const base of [...new Set(rootPrefix ? [project] : [workDir, project])]) {
     if (!fs.existsSync(base)) continue;
-    const cand = path.join(base, f);
+    const cand = path.join(base, rel);
     if (!fs.existsSync(cand)) continue;
     const real = fs.realpathSync(cand);
     const baseReal = fs.realpathSync(base);
     if (real === baseReal || real.startsWith(baseReal + path.sep)) return real;
     return null;
   }
-  const inRoot = path.join(frameworkRoot, f);
+  const inRoot = path.join(frameworkRoot, rel);
   if (!fs.existsSync(inRoot)) return null;
-  const rel = path.relative(frameworkRoot, fs.realpathSync(inRoot));
-  if (/^(core|scripts|playbooks|design|builders|stacks|metrics|guides|references)[\\/]/.test(rel)) return inRoot;
+  const inRootRel = path.relative(frameworkRoot, fs.realpathSync(inRoot));
+  if (/^(core|scripts|playbooks|design|builders|stacks|metrics|guides|references)[\\/]/.test(inRootRel)) return inRoot;
   return null;
 }
 

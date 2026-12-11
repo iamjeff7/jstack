@@ -11,6 +11,10 @@ One `## YYYY-MM-DD TASK-NAME` section per task. Append new cycles at bottom. Nev
 - BLOCKED: <what stops progress, owner if any>.
 - NEXT: exact next action with command and done-signal.
 
+## Sub-task cycles
+
+`jstack subtask start` appends `## YYYY-MM-DD <D.n> <slug>` with `Deliverable`, `Status` and `Steps` checkboxes. `jstack subtask close` refuses while any `- [ ]` step is open, then archives the cycle under `subtasks/<D.n>/`.
+
 ## Verify
 
 Commands plus outputs proving each DONE item. No proof, no done.

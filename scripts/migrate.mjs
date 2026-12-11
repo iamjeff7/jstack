@@ -2,7 +2,7 @@
 /* Migrate a legacy flat project into one task directory. No deps.
  * Call when: a project still has root spec.md/EVIDENCE.md/proof/ plus flat .jstack state.
  * Do not call: on an already task-based project, nothing to move.
- * Usage: node scripts/migrate.mjs <projectDir> [--name <slug>] [--apply] [--force]
+ * Usage: node scripts/migrate.mjs <projectDir> [--name <slug>] [--apply] [--force] [--deliverables]
  * Reads root spec.md, EVIDENCE.md, proof/, .jstack/{RESEARCH,PLAN,PROGRESS}.md.
  * Writes only with --apply: moves them under .jstack/tasks/<id>/.
  * Output: JSON { ok, applied, task, moves[] } on stdout. Exit 0 ok, 1 fail, 2 usage.
@@ -13,6 +13,7 @@ import {
   ensureProjectState, normalizeId, opt, parseArgs, printError, relTo, slugify,
   TaskError, uniqueTaskId, upsertStatusRow,
 } from './lib/task.mjs';
+import { ensureDeliverablesSection } from './lib/deliverables.mjs';
 import { findCandidates as findExplainerCandidates, findObvious as findObviousExplainers, promote as promoteExplainers } from './lib/explainers.mjs';
 
 const VALUE_FLAGS = ['project', 'name'];
@@ -34,11 +35,9 @@ try {
   if (candidates.length === 0) throw new TaskError('nothing to migrate: no legacy spec, evidence, proof or flat .jstack state found', 'empty');
 
   let base = opts.name ? normalizeId(opts.name) : null;
-  if (!base) {
-    const spec = fs.existsSync(path.join(project, 'spec.md')) ? fs.readFileSync(path.join(project, 'spec.md'), 'utf8') : '';
-    const heading = (spec.match(/^#\s+(.+)$/m) || [])[1] || 'main';
-    base = slugify(heading.replace(/^spec\b[:\s-]*/i, '').trim() || 'main');
-  }
+  const specText = fs.existsSync(path.join(project, 'spec.md')) ? fs.readFileSync(path.join(project, 'spec.md'), 'utf8') : '';
+  const specHeading = (specText.match(/^#\s+(.+)$/m) || [])[1] || 'main';
+  if (!base) base = slugify(specHeading.replace(/^spec\b[:\s-]*/i, '').trim() || 'main');
   if (!/^\d{4}-\d{2}-\d{2}-/.test(base)) base = `${new Date().toISOString().slice(0, 10)}-${base}`;
   const id = uniqueTaskId(project, base);
   const stateDir = path.join(project, '.jstack', 'tasks', id);
@@ -59,7 +58,8 @@ try {
       ok: true, applied: false, task: id,
       moves: moves.map((m) => ({ from: relTo(project, m.from), to: relTo(project, m.to) })),
       explainer: { auto: obviousExplainers.map((x) => x.label), candidates: explainerCandidates.map((x) => x.label) },
-      next: { command: `jstack migrate ${project} --name ${id} --apply`, reason: 'dry run; add --apply to move files', safe: false },
+      deliverables: flags.has('deliverables') ? ['D1'] : [],
+      next: { command: `jstack migrate ${project} --name ${id} --apply${flags.has('deliverables') ? ' --deliverables' : ''}`, reason: 'dry run; add --apply to move files', safe: false },
     }, null, 2));
     process.exit(0);
   }
@@ -69,6 +69,30 @@ try {
   fs.mkdirSync(stateDir, { recursive: true });
   fs.mkdirSync(path.join(stateDir, 'prototypes'), { recursive: true });
   for (const m of moves) fs.renameSync(m.from, m.to);
+  if (flags.has('deliverables')) {
+    const taskFile = path.join(stateDir, 'TASK.md');
+    // Only new state is written; an existing TASK.md is never rewritten.
+    if (!fs.existsSync(taskFile)) {
+      fs.writeFileSync(taskFile, [
+        `# TASK ${id}`, '',
+        `- Id: ${id}`,
+        '- Mode: main',
+        '- Isolation: main',
+        '- Status: active',
+        '- Workdir: .',
+        '- Proof: proof',
+        `- Created: ${new Date().toISOString().slice(0, 10)}`, '',
+        '## Intent', '', 'Migrated legacy project.', '',
+        '## Notes', '',
+        '- Deliverables were synthesized from the migrated spec.', '',
+      ].join('\n'));
+      ensureDeliverablesSection(taskFile, {
+        id: 'D1',
+        outcome: specHeading.replace(/^spec\b[:\s-]*/i, '').trim() || 'migrated task',
+        spec: 'spec.md',
+      });
+    }
+  }
   upsertStatusRow(project, { id, mode: 'main', state: 'active', workdir: '.', next: 'read STATUS.md and continue' });
   console.log(JSON.stringify({
     ok: true, applied: true, task: id,

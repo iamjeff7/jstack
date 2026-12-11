@@ -8,7 +8,7 @@
  *   show:    [--task <id>]
  *   env:     [--task <id>] [--shell pwsh|bash]
  *   rename:  [--task <id>] --name <slug>
- *   template: <research|plan|progress|evidence|spec|task|decisions|status|glossary> [--task <id>] [--force]
+ *   template: <research|plan|progress|evidence|spec|task|decisions|status|glossary|metrics> [--task <id>] [--force]
  *   set:     [--task <id>] [--state <state>] [--next "<text>"]
  *   close:   [--task <id>] [--merge|--abandon] [--reason "<text>"] [--force]
  * Reads and writes <project>/.jstack/tasks/<id>/ plus STATUS.md, DECISIONS.md and archive.
@@ -23,6 +23,7 @@ import {
   parseArgs, parseTaskFile, printError, relTo, removeStatusRow, resolveTask, setTaskField,
   slugify, TaskError, uniqueTaskId, upsertStatusRow, withLock,
 } from './lib/task.mjs';
+import { readDeliverables } from './lib/deliverables.mjs';
 
 const VALUE_FLAGS = ['project', 'task', 'name', 'from-prompt', 'base', 'reason', 'shell', 'template', 'owns', 'state', 'next'];
 const argv = process.argv.slice(2);
@@ -268,6 +269,7 @@ try {
       decisions: [path.join(project, '.jstack', 'DECISIONS.md'), 'decisions'],
       status: [path.join(project, '.jstack', 'STATUS.md'), 'status'],
       glossary: [path.join(project, 'GLOSSARY.md'), 'glossary'],
+      metrics: [path.join(project, 'METRICS.md'), 'metrics'],
     };
     if (!name || !map[name]) throw new TaskError(`template needs one of: ${Object.keys(map).join(', ')}`, 'args');
     const [dest, tpl] = map[name];
@@ -297,6 +299,13 @@ try {
     const abandon = flags.has('abandon');
     const force = flags.has('force');
     const promote = flags.has('promote-explainer');
+    const partial = flags.has('partial');
+    if (partial && !opts.reason) throw new TaskError('--partial needs --reason "<why>" so DECISIONS.md records what is still open', 'args');
+    const del = readDeliverables(t.taskFile);
+    const openDeliverables = del.present ? del.deliverables.filter((d) => d.status !== 'DONE') : [];
+    if (openDeliverables.length && !partial && !abandon) {
+      throw new TaskError(`task close refused: deliverable(s) still OPEN: ${openDeliverables.map((d) => d.id).join(', ')} (finish them, or pass --partial --reason "<why>")`, 'deliverables');
+    }
     const out = withLock(project, () => {
       let merged = false;
       let promotePlan = null;
@@ -312,17 +321,19 @@ try {
         const dirtyTask = git(t.workDir, ['status', '--porcelain']);
         if (dirtyTask && !force) throw new TaskError('task worktree has uncommitted changes: commit them, or pass --force to discard on close', 'dirty');
         if (!abandon) {
-          let gate = null;
-          try {
-            const raw = execFileSync('node', [path.join(jstackRoot, 'scripts', 'jstack.mjs'), 'gate', project, '--task', t.id], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
-            gate = JSON.parse(raw);
-          } catch (e) {
-            let parsed = null;
-            try { parsed = JSON.parse(e.stdout || ''); } catch { /* keep null */ }
-            const detail = parsed && parsed.result ? JSON.stringify(parsed.result).slice(0, 800) : String(e.stdout || e.message || '').slice(0, 800);
-            throw new TaskError(`gate not green, not merging: ${detail}`, 'gate');
+          if (!partial) {
+            let gate = null;
+            try {
+              const raw = execFileSync('node', [path.join(jstackRoot, 'scripts', 'jstack.mjs'), 'gate', project, '--task', t.id], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+              gate = JSON.parse(raw);
+            } catch (e) {
+              let parsed = null;
+              try { parsed = JSON.parse(e.stdout || ''); } catch { /* keep null */ }
+              const detail = parsed && parsed.result ? JSON.stringify(parsed.result).slice(0, 800) : String(e.stdout || e.message || '').slice(0, 800);
+              throw new TaskError(`gate not green, not merging: ${detail}`, 'gate');
+            }
+            if (!gate.ok) throw new TaskError('gate not green, not merging', 'gate');
           }
-          if (!gate.ok) throw new TaskError('gate not green, not merging', 'gate');
           const dirtyMain = git(project, ['status', '--porcelain']);
           if (dirtyMain && !force) throw new TaskError('main worktree has uncommitted changes: commit or stash first, or pass --force', 'dirty');
           git(project, ['merge', '--no-ff', t.task.branch, '-m', `merge jstack task ${t.id}`]);
@@ -344,7 +355,8 @@ try {
       const explainerNote = promote
         ? ` Explainer promoted: ${promoted.length} file(s)${promotePlan.conflicts.length ? ` (forced over ${promotePlan.conflicts.length} changed shared file(s))` : ''}.`
         : '';
-      appendDecision(project, `[${t.id}] closed ${abandon ? 'abandoned' : (merged ? 'merged' : 'done')} ${new Date().toISOString().slice(0, 10)}${opts.reason ? `: ${oneLine(opts.reason)}` : ''}.${explainerNote} Archive: ${relTo(project, dest)}`);
+      const partialNote = partial ? ` Partial close, open deliverables: ${openDeliverables.map((d) => d.id).join(', ') || 'none'}. Reason: ${oneLine(opts.reason)}.` : '';
+      appendDecision(project, `[${t.id}] closed ${abandon ? 'abandoned' : (merged ? 'merged' : 'done')} ${new Date().toISOString().slice(0, 10)}${opts.reason ? `: ${oneLine(opts.reason)}` : ''}.${partialNote}${explainerNote} Archive: ${relTo(project, dest)}`);
       return { ok: true, closed: { id: t.id, mode, isolation, merged, abandoned: abandon, explainer: promote ? 'promoted' : 'dropped', archive: relTo(project, dest) }, next: { command: `jstack task list ${project}`, reason: 'task closed; pick or start the next task', safe: true } };
     });
     console.log(JSON.stringify(out, null, 2));

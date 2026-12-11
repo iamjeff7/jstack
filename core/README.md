@@ -4,13 +4,31 @@ Language agnostic delivery workflow. Replaces bstack.
 
 ## Task state layout
 
-Per task, under `<project>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, spec.md, EVIDENCE.md, proof/. The task directory name is the id (date plus slug derived from the ask), so file names stay simple.
-Project-level, under `<project>/.jstack/`: STATUS.md (active task table), DECISIONS.md (shared memory), explainers/ (shared notebook), archive/tasks/ (closed bundles, never edited), archive/deltas/ (curator output).
+Per task, under `<project>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, spec.md, EVIDENCE.md, proof/, plus `subtasks/<D.n>/` archives for closed sub-task cycles. The task directory name is the id (date plus slug derived from the ask), so file names stay simple.
+Project-level, under `<project>/.jstack/`: STATUS.md (active task table), DECISIONS.md (shared memory), METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/ (closed bundles, never edited), archive/deltas/ (curator output).
 Explainers is one shared notebook. A main task writes it directly. A side task stages under `.jstack/tasks/<id>/explainers/` and promotes only at close with `task close <id> --promote-explainer`. Changed shared files refuse promotion unless `--force`, which records the supersession.
 Prototype rounds live under `.jstack/tasks/<id>/prototypes/<component>/DESIGN.md`, with numbered generation directories beside it. The component DESIGN.md holds `## Locked` and `## Rejected` descriptor IDs; `jstack prototype select --prototype <component>` lists IDs from generations, and `jstack prototype next --component <name>` carries locked IDs forward and refuses to start a component that omits them. Prototypes carry no proof; proof is only for the final task result.
 Brownfield explainer HTML promotes with `jstack explainer promote <project> [--task <id>] [--apply]`; obvious `*explainer*` names move automatically, other human-facing HTML is only a candidate until named explicitly. `migrate` reports the same candidates on dry run.
 Parallel tasks are separate task dirs. Same working tree only with disjoint `Owns:` globs in TASK.md. Side tasks use a git worktree for code, or state isolation for `.jstack`, explainers and curation work.
 Legacy flat projects (root spec.md, EVIDENCE.md, proof/, flat .jstack files) resolve as task `legacy` until `node scripts/jstack.mjs migrate <projectDir> --apply`.
+
+## Deliverables and sub-tasks
+
+A deliverable is an acceptance unit recorded in TASK.md: id `D1`, `D2a`, status OPEN or DONE, one-line outcome, spec pointer. A sub-task is one bounded work cycle toward exactly one deliverable, id `<deliverable>.<n>` (`D2c.1`). One deliverable has many sub-tasks; one sub-task never serves two.
+
+- `jstack subtask start <project> --task <id> --deliverable <D> --from-prompt "<ask>"` derives the slug and next id, appends a named cycle to PROGRESS.md and a section to EVIDENCE.md, and refuses a DONE deliverable.
+- `jstack subtask show <project> --task <id> [--deliverable <D>] [--subtask <D.n>]` prints deliverable state plus proof tags.
+- `jstack subtask close <project> --task <id> --deliverable <D> [--subtask <D.n>]` needs proof/results.json tagged `deliverable: <D>` (or a `no-ui-proof` opt-out) and refuses while any step `- [ ]` in its cycle is open. It archives that cycle and its EVIDENCE section under `subtasks/<D.n>/`, and EVIDENCE.md keeps a per-deliverable index.
+- A deliverable is DONE only when its required sub-tasks are DONE and acceptance is proven. The full gate is red while any explicit deliverable is OPEN. `task close` refuses until every deliverable is DONE, unless `--partial --reason "<why>"` records the partial close in DECISIONS.md.
+- A task without a `## Deliverables` section behaves as one implicit deliverable and passes exactly as before. `migrate --deliverables` can synthesize the section for a legacy project.
+
+## Cite shorthand
+
+`.../path/file.sql:36` resolves from the project root. Other cites resolve from the task workdir first, then the project root. gate0 rejects an unresolved cite before approval and prints the full expected path.
+
+## Metrics contract
+
+`METRICS.md` lives at the project root or under `.jstack/`. It records tab, label, tooltip, formula, unit and owner (SQL, BE or FE). `jstack metrics <project>` fails a metric without a formula, with more than one owner, or a tab metric missing from the table.
 
 ## Gates, 4 default
 - G0-SPEC intent locked: problem, users, non goals, criteria testable.
