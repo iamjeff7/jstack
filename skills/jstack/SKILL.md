@@ -30,6 +30,9 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
 3. Route the task (slice-loop step 0). Official routes, no others: single slice (bug or one coherent change), parallel lanes (separable work, `## Task DAG`), council of models (no automatic eval), super team loop (large change). Record the route in DECISIONS.md.
    Brownfield repos add `playbooks/brownfield.md` restraint: minimal diff,
    existing patterns with `file:line` cites, blast-radius check.
+   Explainer ask (`jstack, explain about ...`): read `playbooks/visual-explainer.md`
+   and follow it. This is a notebook task, not a delivery slice. Write under
+   `.jstack/explainers/<topic>/`.
 4. Grill intent (slice-loop 1/11/12): max 3 short questions per round with a
    recommended answer each, minimum 2 rounds, round 2 challenges round 1.
    Facts come from subagents, decisions belong to the human. Lock G0 only on

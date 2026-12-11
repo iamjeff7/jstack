@@ -27,6 +27,7 @@ Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>
 ## Docs map
 
 - playbooks/slice-loop.md — master loop, start here for build work.
+- playbooks/visual-explainer.md: explainer notebook pages under `.jstack/explainers/`.
 - playbooks/contract-diff.md — contract checks.
 - playbooks/messy-validation.md, messy-human-test.md — chaos testing only.
 - design/ui-proof.md — screenshot and assert rules.
