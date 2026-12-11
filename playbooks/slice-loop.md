@@ -8,7 +8,7 @@
    Facts come from subagents (code, docs, tools), never from the human. Decisions belong to the human: ask each, then wait.
    Sharpen terms inline: challenge conflicts with the glossary, split fuzzy words, record resolved terms immediately.
    Lock G0-SPEC only after the human confirms the written-back intent and the frontier is empty.
-   Agent never writes Approval lines. Human pastes the block after confirming. Order: grill in chat, research lands unapproved, gate fails, human approves, gate greens.
+   List relative paths for the human to read, ask for affirmation in chat or the interactive question tool, and only after an explicit yes write the Approval block from `jstack sha` output. Never write Approval before the yes. Order: grill in chat, research lands unapproved, gate fails, human affirms, agent records approval, gate greens.
    When Terms holds 3+ entries, create GLOSSARY.md at project root from core/glossary-template.md.
 2. Write 1 page spec, criteria testable.
 3. Map repos touched, contracts, glossary delta, repo map updated.

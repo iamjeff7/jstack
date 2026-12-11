@@ -11,7 +11,7 @@ Nothing here ships. Nothing here serves users.
 
 ## Why auto approval is ok inside evals/
 
-Prod rule stays: real human pastes Approval, agent never self approves.
+Prod rule stays: real human affirms in chat, then the agent writes Approval. The agent never self approves.
 Eval lane differs because blast radius is zero:
 
 - No prod data, no real users, no deploy, no shared URL, no push outside evals/.
@@ -19,7 +19,7 @@ Eval lane differs because blast radius is zero:
 - Hash binding still enforced. Research, spec, decisions, cites must match sha. Fakery still fails.
 - Eval approval signs as `eval-harness`, with `Delegated-by` and `Window` (7 day expiry). It never claims a human name. Gate still checks `eval-harness`, delegation, and the window.
 - Morning review required before any framework change lands in core, scripts, playbooks. Eval green does not equal framework green.
-- Overnight runs use `node scripts/jstack.mjs gate0 <dir> --eval` only. Same gate code, separate lane. Human lane unchanged.
+- Overnight runs use `node scripts/jstack.mjs gate0 <dir> --eval` only. Same gate code, separate lane. Human lane still needs an explicit human yes.
 
 ## Layout
 

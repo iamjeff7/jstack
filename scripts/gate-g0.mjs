@@ -180,7 +180,7 @@ if (research && (evalMode ? /^Approved:\s*yes-eval\s*$/m : /^Approved:\s*yes\s*$
     const real = resolveCite(f);
     if (!real) continue;
     const mm = approval.match(new RegExp('^CITE ' + esc(c) + '\\s+([0-9a-f]{12})\\.?\\s*$', 'im'));
-    if (!mm) errors.push(`Approval omits CITE line: run jstack sha, paste "CITE ${f} <hash>"`);
+    if (!mm) errors.push(`Approval omits CITE line: run jstack sha, add "CITE ${f} <hash>"`);
     else if (mm[1].toLowerCase() !== short(real).toLowerCase()) errors.push(`research stale: ${f} changed since approval (CITE ${mm[1]}, file ${short(real)})`);
   }
 }

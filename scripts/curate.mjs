@@ -40,7 +40,7 @@ const humanOk = /^Approved:\s*yes\s*$/m.test(researchText);
 const evalOk = /^Approved:\s*yes-eval\s*$/m.test(researchText);
 if (apply) {
   if (evalMode) { if (!evalOk) errors.push('eval lane needs Approval: yes-eval before --apply'); }
-  else { if (!humanOk) errors.push('real lane needs Approval: yes before --apply, agent cannot self-approve'); }
+  else { if (!humanOk) errors.push('real lane needs human-affirmed Approval: yes before --apply (agent never self-approves)'); }
 }
 
 if (errors.length) { console.log(JSON.stringify({ ok: false, archived: null, errors }, null, 2)); process.exit(1); }

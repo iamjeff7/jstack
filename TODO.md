@@ -8,6 +8,6 @@
   - [ ] Orchestrator verbatim via research-template + slice-loop step 8
   - [ ] Evaluator via prototype select descriptor listing + prototype next lock check + proof-lint reviewers + targets
 - [ ] Plan C - runtime hardening (out-of-the-loop path)
-  - [ ] Replace copy-paste Approval with request_approval tool + task-scoped expiring delegation, CODEOWNERS, signed By
+  - [ ] Add request_approval tool + task-scoped expiring delegation, CODEOWNERS, signed By (copy-paste Approval removed: agent writes it after chat affirmation)
   - [ ] Add session.state + output_key unique keys, task/progress ledgers, condensed summaries only
   - [ ] Generalize contract-diff beyond C# to OpenAPI field-level, add perf p95 + flake quarantine + retry/bisect policy, skill lockfile/hash pin

@@ -17,7 +17,7 @@
 Each loop the agent does, in order:
 
 1. Run the checker for one loop: `eval <dir> --loops 1 --eval` (no `--apply` yet) and read which gate fails.
-2. Fix G0 first: RESEARCH cites plus Approval (under evals/ the harness signs yes-eval; elsewhere a human signs yes) plus spec hash binds, `jstack sha` to paste hashes.
+2. Fix G0 first: RESEARCH cites plus Approval (under evals/ the harness signs yes-eval; elsewhere the human affirms and the agent signs yes) plus spec hash binds, `jstack sha` to write hashes.
 3. Fix G1: boot plus type plus lint plus unit green.
 4. Fix G2: journeys plus asserts clean plus shots plus contract plus perf, `proof` green.
 5. Close G3: EVIDENCE.md with 2 consecutive green run IDs plus timestamps, risks, unverified list. Missing or placeholder EVIDENCE fails.
