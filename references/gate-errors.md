@@ -35,6 +35,13 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `EVIDENCE.md needs "- Viewport:` or `Measured asserts` or `Console status` or `Commit under test` → fill all four evidence-only lane fields with numbers and a real SHA.
 - `missing file:` or `gap in` → proof shots incomplete, see design/ui-proof.md layout rules.
 - `EVIDENCE.md omits` → add the listed shot to EVIDENCE.md tables.
+- `shot ... needs state` or `needs viewport` or `needs strategy` or `needs proves` → add the field to that shot entry in results.json and mirror it on the EVIDENCE.md line, see design/ui-proof.md A2.
+- `strategy must be a real browser capture` → replace the mockup or static render with a real browser capture (playwright, browser, chrome-devtools, puppeteer, webdriver, cdp, selenium).
+- `missing visualGate` → add the before/after pair at the working width, see design/ui-proof.md A3.
+- `visualGate before/after must be consecutive shots` → rename the pair to `NN_...` then the next `NN`, in the same viewport folder.
+- `PNG width ... != working width` → capture the pair at the working width, not a different viewport or a scaled mockup.
+- `EVIDENCE.md needs a "## Visual gate" section` → add Working width, State, Strategy, Before image embed, After image embed, Proves.
+- `visual-gate: not-applicable needs visual-gate-reason` → add the reason to spec.md, or provide the visual gate.
 - `onlyInContract` or `onlyInCode` → playbooks/contract-diff.md, fix routes both ways.
 - messy vague lock -> playbooks/slice-loop.md section 11.
 - messy contradiction delta -> playbooks/messy-validation.md Templates.

@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,37 @@ const run = (args) => {
   const parsed = JSON.parse(raw);
   return parsed && parsed.result && typeof parsed.result === 'object' ? parsed.result : parsed;
 };
-const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000000020001e221bc330000000049454e44ae426082', 'hex');
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = (buf) => {
+  let c = 0xffffffff;
+  for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+const chunk = (type, data) => {
+  const out = Buffer.alloc(12 + data.length);
+  out.writeUInt32BE(data.length, 0);
+  out.write(type, 4, 'ascii');
+  data.copy(out, 8);
+  out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+  return out;
+};
+const png = (width) => {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(1, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(Buffer.alloc(1 + width * 3))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+};
 
 try {
   write(path.join(taskDir, 'TASK.md'), [
@@ -107,15 +138,41 @@ try {
   const progressFile = path.join(taskDir, 'PROGRESS.md');
   write(progressFile, fs.readFileSync(progressFile, 'utf8').replace(/- \[ \]/g, '- [x]'));
 
-  const shots = ['1440', '768', '390'].map((vp) => `proof/shots/${vp}/01_login.png`);
-  for (const shot of shots) write(path.join(taskDir, shot), png);
+  const shots = [
+    { file: 'proof/shots/1440/01_login.png', route: '/login', state: 'login page at 1440', viewport: 1440, strategy: 'playwright', proves: 'login form renders at 1440 without overflow', deliverable: 'D1' },
+    { file: 'proof/shots/768/01_login.png', route: '/login', state: 'login page at 768', viewport: 768, strategy: 'playwright', proves: 'login form renders at 768 without overflow', deliverable: 'D1' },
+    { file: 'proof/shots/390/01_login.png', route: '/login', state: 'login page at 390', viewport: 390, strategy: 'playwright', proves: 'login form renders at 390 without overflow', deliverable: 'D1' },
+    { file: 'proof/shots/1440/02_login-dialog-before.png', route: '/login', state: 'login dialog open, before fix', viewport: 1440, strategy: 'playwright', proves: 'the error message overlaps the submit button before the fix', deliverable: 'D1' },
+    { file: 'proof/shots/1440/03_login-dialog-after.png', route: '/login', state: 'login dialog open, after fix', viewport: 1440, strategy: 'playwright', proves: 'the error message clears the submit button after the fix', deliverable: 'D1' },
+  ];
+  for (const shot of shots) write(path.join(taskDir, shot.file), png(shot.viewport));
   write(path.join(taskDir, 'proof', 'results.json'), JSON.stringify({
-    shots: shots.map((file) => ({ file, route: '/login', deliverable: 'D1' })),
+    shots,
     journeys: [{ name: 'login', route: '/login', deliverable: 'D1' }],
     asserts: { overflow: { 1440: true, 768: true, 390: true }, consoleErrors: [], netFailures: [], checkErrors: [] },
     shotCoverage: { routes: ['/login'], orphanShots: [], pass: true },
+    visualGate: {
+      workingWidth: 1440,
+      state: 'login dialog open',
+      strategy: 'playwright',
+      before: 'proof/shots/1440/02_login-dialog-before.png',
+      after: 'proof/shots/1440/03_login-dialog-after.png',
+      pass: true,
+    },
   }, null, 2));
-  write(path.join(taskDir, 'EVIDENCE.md'), ['# EVIDENCE', '', '## Shots', '', ...shots.map((s) => `- ${s}`), ''].join('\n'));
+  write(path.join(taskDir, 'EVIDENCE.md'), [
+    '# EVIDENCE', '',
+    '## Shots', '',
+    ...shots.map((s) => `- ${s.file} | state: ${s.state} | viewport: ${s.viewport} | strategy: ${s.strategy} | proves: ${s.proves}`), '',
+    '## Visual gate', '',
+    '- Working width: 1440',
+    '- State: login dialog open',
+    '- Strategy: playwright',
+    '- Before: ![before: login dialog open](proof/shots/1440/02_login-dialog-before.png)',
+    '- After: ![after: login dialog open](proof/shots/1440/03_login-dialog-after.png)',
+    '- Proves: the error message no longer overlaps the submit button',
+    '',
+  ].join('\n'));
 
   const proof = run(['proof', project, '--task', 'demo']);
   const closeFirst = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.1']);

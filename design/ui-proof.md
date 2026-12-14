@@ -43,15 +43,34 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - Cover states: loading, empty, error, success, disabled, hover, `:focus-visible`, open dialog.
 - Capture 1440, 768, 390 in normal data plus dense data. The viewport set must cover the widest layout the design can produce: the fixed triple is insufficient for wide canvases, wide tables, and dashboards, so add a wide tier (1920) when content can exceed the 1440 column and a narrow tier (360) when the layout collapses.
 - Extra tiers are measured, not new shot folders: assert overflow at each tier (extra widths are extra keys in `asserts.overflow`) plus geometry, and record each tier in `results.json` under `asserts.viewports` with its capture path and hash. The canonical 1440/768/390 shot folders stay as they are, so proof-lint keeps its floor.
-- Enforcement is mechanical: proof-lint fails a proof missing any of the three viewports, and gate fails a project with no `proof/results.json` unless the spec records a lane. Login wall: `ui-proof: evidence-only` plus `ui-proof-reason`, with the EVIDENCE fields in A1. No UI at all: `no-ui-proof: true` plus `no-ui-proof-reason`.
+- Enforcement is mechanical: proof-lint fails a proof missing any of the three viewports, and gate fails a project with no `proof/results.json` unless the spec records a lane. Login wall: `ui-proof: evidence-only` plus `ui-proof-reason`, with the EVIDENCE fields in A1. No UI at all: `no-ui-proof: true` plus `no-ui-proof-reason`. Every shot also carries the A2 fields and the A3 before/after pair fails closed.
 - Main page views capture full page. State shots (dialog, focus, hover, loading, error, empty) stay viewport.
 - Forms capture full page plus one scrolled shot showing below-fold fields.
 - Script each state open, assert element visible, then capture.
 
 ## A1. Evidence-only UI lane, login wall
 - Use only when a scripted Playwright run cannot authenticate. `spec.md` records `ui-proof: evidence-only` plus `ui-proof-reason: <why the script cannot log in>`.
-- `EVIDENCE.md` carries four fields: `Viewport:` with 1440, 768, 390 (or the measured tiers), `Measured asserts:` with the DOM numbers, `Console status:` clean, `Commit under test:` a 7 to 40 char hex SHA.
+- `EVIDENCE.md` carries the measured fields: `Viewport:` with 1440, 768, 390 (or the measured tiers), `Measured asserts:` with the DOM numbers, `Console status:` clean, `Commit under test:` a 7 to 40 char hex SHA, plus the `## Visual gate` section from A3.
 - This is a task-level lane, not a silent skip. Missing or vague fields fail the gate. Chrome screenshots stay in EVIDENCE next to the measured asserts.
+- The evidence-only lane carries the same `## Visual gate` section as A3 unless the spec records `visual-gate: not-applicable` plus `visual-gate-reason`.
+
+## A2. Visual proof honesty
+- A shot is a real browser screenshot captured by a real browser tool. A hand-written mockup, a static HTML render, or a path-only claim is not proof.
+- Every entry in `proof/results.json` `shots` carries `state`, `viewport`, `strategy`, and `proves`. `strategy` names the capture tool: playwright, browser, chrome-devtools, puppeteer, webdriver, cdp, or selenium.
+- `state` says what is on screen, `viewport` is the pixel width, `proves` says what the shot demonstrates. A shot with a vague `proves` such as "screenshot" fails.
+- `EVIDENCE.md` mirrors every shot on one line: `- <path> | state: ... | viewport: ... | strategy: ... | proves: ...`.
+- The shot file lives under the task proof folder and is referenced from `EVIDENCE.md`.
+- If the app cannot render or the server cannot run, stop and report the blocker in the conversation and in `EVIDENCE.md` Unverified. A blocker is not an opt-out: do not claim visual proof, and the gate stays red.
+
+## A3. G3 visual gate, before and after
+- Any change that affects a rendered interface needs two consecutive screenshots of the real dialog, before and after the fix, at the user's working width.
+- Record it in `proof/results.json` as `visualGate: {workingWidth, state, strategy, before, after, pass}`. `pass` is true only when the pair exists.
+- `before` and `after` are entries in `shots`, in the same `shots/<workingWidth>/` folder, numbered `NN_...` then the next `NN`. Each shot state says before or after.
+- Both files are PNGs whose pixel width equals `workingWidth`. A mockup or a differently sized image fails.
+- `EVIDENCE.md` has a `## Visual gate` section: `Working width`, `State`, `Strategy`, `Before` embedded as an image, `After` embedded as an image, and `Proves`. A path without the image embed fails.
+- `spec.md` records `working-width: <px>` when the working width is known. When present, proof-lint cross-checks it against `visualGate.workingWidth`.
+- Opt out only when the change does not affect a rendered interface: `visual-gate: not-applicable` plus `visual-gate-reason` in `spec.md`. The `no-ui-proof` lane skips it.
+- No screenshot, no DONE: proof-lint fails a missing pair, and `jstack subtask close` refuses to mark a deliverable DONE without it.
 
 ## B. Visual taste and readability rubric, per screenshot
 - Typography and readability:

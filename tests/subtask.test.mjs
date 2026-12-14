@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { makeTask, run, taskFile, tempDir, write, writeProof } from './helpers.mjs';
+import { editProof, makeTask, run, taskFile, tempDir, write, writeProof } from './helpers.mjs';
 
 function checkCycle(project, id) {
   const file = path.join(project, '.jstack', 'tasks', 'demo', 'PROGRESS.md');
@@ -98,7 +98,17 @@ test('subtask close accepts a valid evidence-only UI lane and rejects missing fi
   checkCycle(project, 'D1.1');
   const refused = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1'], { expect: 1 });
   assert.match(JSON.stringify(refused.json), /Commit under test/);
-  fs.appendFileSync(evFile, '- Commit under test: 0123456789abcdef\n');
+  fs.appendFileSync(evFile, [
+    '- Commit under test: 0123456789abcdef', '',
+    '## Visual gate', '',
+    '- Working width: 1440',
+    '- State: settings dialog open',
+    '- Strategy: chrome-devtools',
+    '- Before: ![before](proof/shots/1440/01_dialog-before.png)',
+    '- After: ![after](proof/shots/1440/02_dialog-after.png)',
+    '- Proves: the footer no longer overlaps the save button',
+    '',
+  ].join('\n'));
   const closed = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1']);
   assert.equal(closed.code, 0, closed.stdout);
   assert.equal(closed.json.deliverableStatus, 'DONE');
@@ -112,4 +122,15 @@ test('subtask close needs an explicit sub-task when several are open', () => {
   run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'two']);
   const ambiguous = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1'], { expect: 1 });
   assert.match(JSON.stringify(ambiguous.json), /--subtask/);
+});
+
+test('subtask close refuses a proof without the before/after visual gate', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'fix the dialog']);
+  writeProof(project);
+  editProof(project, (r) => { delete r.visualGate; });
+  checkCycle(project, 'D1.1');
+  const refused = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1'], { expect: 1 });
+  assert.match(JSON.stringify(refused.json), /missing visualGate/);
 });
