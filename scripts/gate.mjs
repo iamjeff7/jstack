@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
 import { collectProofDeliverables, readDeliverables, summary, validateDeliverables } from './lib/deliverables.mjs';
+import { lintEvidenceUiProof, readUiProofEscape } from './lib/ui-proof.mjs';
 
 const argv = process.argv.slice(2);
 const evalMode = argv.includes('--eval');
@@ -71,11 +72,27 @@ if (fs.existsSync(path.join(t.proofDir, 'results.json'))) {
   out.proof = run('proof-lint.mjs', taskArgs);
   if (!out.proof.ok) fail = true;
 } else {
-  const noUi = /^no-ui-proof:\s*true\s*$/m.test(specText);
-  const noUiReason = (specText.match(/^no-ui-proof-reason:\s*(.+?)\s*$/m) || [])[1];
-  if (noUi && noUiReason) out.proof = { ok: true, skipped: 'no-ui-proof opt-out: ' + noUiReason.slice(0, 120) };
-  else {
-    out.proof = { ok: false, errors: ['missing proof/results.json: run the proof script first, UI proof at 1440/768/390 is mandatory (see design/ui-proof.md), or record no-ui-proof: true plus no-ui-proof-reason in spec.md'] };
+  const lane = readUiProofEscape(specText);
+  const evidenceText = fs.existsSync(t.evidencePath) ? fs.readFileSync(t.evidencePath, 'utf8') : '';
+  if (lane.evidenceOnly && lane.noUi) {
+    out.proof = { ok: false, errors: ['spec records both no-ui-proof: true and ui-proof: evidence-only; pick one lane'] };
+    fail = true;
+  } else if (lane.noUi && lane.reason) {
+    out.proof = { ok: true, skipped: 'no-ui-proof opt-out: ' + lane.reason.slice(0, 120) };
+  } else if (lane.noUi) {
+    out.proof = { ok: false, errors: ['no-ui-proof: true needs no-ui-proof-reason in spec.md'] };
+    fail = true;
+  } else if (lane.evidenceOnly) {
+    const laneErrors = [];
+    if (!lane.reason) laneErrors.push('ui-proof: evidence-only needs ui-proof-reason in spec.md');
+    if (!evidenceText) laneErrors.push('missing EVIDENCE.md: the evidence-only UI lane needs Viewport, Measured asserts, Console status, Commit under test');
+    else laneErrors.push(...lintEvidenceUiProof(evidenceText));
+    if (laneErrors.length) {
+      out.proof = { ok: false, errors: laneErrors };
+      fail = true;
+    } else out.proof = { ok: true, mode: 'evidence-only', note: 'EVIDENCE-only UI lane: ' + lane.reason.slice(0, 120) };
+  } else {
+    out.proof = { ok: false, errors: ['missing proof/results.json: run the proof script first, UI proof at 1440/768/390 is mandatory (see design/ui-proof.md), or record ui-proof: evidence-only plus ui-proof-reason and the EVIDENCE fields for a login wall, or no-ui-proof: true plus no-ui-proof-reason when there is no UI'] };
     fail = true;
   }
 }

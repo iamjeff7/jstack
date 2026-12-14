@@ -87,6 +87,23 @@ test('subtask start creates D1 for a task with no Deliverables section', () => {
   assert.match(task, /#### D1\.1: first cycle/);
 });
 
+test('subtask close accepts a valid evidence-only UI lane and rejects missing fields', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  const started = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'one step']);
+  assert.equal(started.code, 0, started.stdout);
+  write(path.join(project, '.jstack', 'tasks', 'demo', 'spec.md'), 'ui-proof: evidence-only\nui-proof-reason: login wall blocks the script\n');
+  const evFile = path.join(project, '.jstack', 'tasks', 'demo', 'EVIDENCE.md');
+  fs.appendFileSync(evFile, '\n- Viewport: 1440, 768, 390\n- Measured asserts: overflow true at all 3\n- Console status: clean\n');
+  checkCycle(project, 'D1.1');
+  const refused = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1'], { expect: 1 });
+  assert.match(JSON.stringify(refused.json), /Commit under test/);
+  fs.appendFileSync(evFile, '- Commit under test: 0123456789abcdef\n');
+  const closed = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1']);
+  assert.equal(closed.code, 0, closed.stdout);
+  assert.equal(closed.json.deliverableStatus, 'DONE');
+});
+
 test('subtask close needs an explicit sub-task when several are open', () => {
   const project = tempDir();
   makeTask(project, { deliverables: 'D1' });

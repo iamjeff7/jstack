@@ -1,7 +1,25 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { makeGreenProject, run, taskFile, tempDir, writeProof } from './helpers.mjs';
+
+function writeEvidenceLane(project, evidence) {
+  const dir = path.dirname(taskFile(project));
+  const specFile = path.join(dir, 'spec.md');
+  const spec = fs.readFileSync(specFile, 'utf8')
+    .replace('no-ui-proof: true\nno-ui-proof-reason: demo project has no UI', 'ui-proof: evidence-only\nui-proof-reason: login wall blocks the script');
+  fs.writeFileSync(specFile, spec);
+  run(['sha', project, '--task', 'demo', '--sync']);
+  fs.appendFileSync(path.join(dir, 'EVIDENCE.md'), `\n## Evidence-only UI proof\n\n${evidence.join('\n')}\n`);
+}
+
+const EVIDENCE_LANE = [
+  '- Viewport: 1440x900, 768x1024, 390x844',
+  '- Measured asserts: overflow true at all 3, h1 32px, button box 44px',
+  '- Console status: clean (0 errors)',
+  '- Commit under test: 0123456789abcdef',
+];
 
 test('gate stays green for a task without a Deliverables section', () => {
   const project = tempDir();
@@ -53,4 +71,21 @@ test('gate rejects proof that names an unknown deliverable', () => {
   writeProof(project, { deliverable: 'D9' });
   const out = run(['gate', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /proof names unknown deliverable: D9/);
+});
+
+test('gate accepts an evidence-only UI lane with measured fields', () => {
+  const project = tempDir();
+  makeGreenProject(project, { deliverables: null });
+  writeEvidenceLane(project, EVIDENCE_LANE);
+  const out = run(['gate', project, '--task', 'demo']);
+  assert.equal(out.code, 0, out.stdout);
+  assert.equal(out.json.proof.mode, 'evidence-only');
+});
+
+test('gate rejects an evidence-only UI lane without a commit under test', () => {
+  const project = tempDir();
+  makeGreenProject(project, { deliverables: null });
+  writeEvidenceLane(project, EVIDENCE_LANE.filter((l) => !l.startsWith('- Commit under test:')));
+  const out = run(['gate', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /Commit under test/);
 });

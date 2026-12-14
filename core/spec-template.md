@@ -21,3 +21,7 @@ In scope, bounded with numbers and units where a limit exists.
 ## Acceptance
 
 - Testable criterion, one per line, each with its proof method.
+
+## Proof lane
+
+- Default: scripted UI proof. Login wall: record `ui-proof: evidence-only` plus `ui-proof-reason: <why>`, then put `Viewport`, `Measured asserts`, `Console status` and `Commit under test` in EVIDENCE.md. Use `no-ui-proof: true` plus a reason only when there is no UI.

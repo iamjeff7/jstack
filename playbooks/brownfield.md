@@ -7,3 +7,4 @@
 3. Blast-radius check: run affected tests plus contract diff, record what else broke or confirm nothing did.
 4. Investigation-only mode: diagnosis writes the cause plus evidence, no code changes. Allowed output is the written diagnosis the evaluator checks.
 5. Honesty: report verified (command plus output) vs assumed. Assumed presented as verified fails review.
+6. Debug order: before reading the stack trace, fetch the module the dev server returns, diff it against disk, restart on mismatch. A stale HMR bundle reports undefined constants that are not on disk.

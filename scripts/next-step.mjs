@@ -46,6 +46,27 @@ function taskArgv(project, id, sub, extra = []) {
   return ['task', sub, project, '--task', id, ...extra];
 }
 
+function prototypeHint(t) {
+  const root = path.join(t.stateDir, 'prototypes');
+  if (!fs.existsSync(root)) return null;
+  const components = fs.readdirSync(root, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+    .map((e) => e.name)
+    .sort();
+  for (const component of components) {
+    const generations = fs.readdirSync(path.join(root, component), { withFileTypes: true })
+      .filter((e) => e.isDirectory() && /^\d+$/.test(e.name));
+    if (generations.length) {
+      return suggest(
+        ['prototype', 'select', t.project, '--task', t.id, '--prototype', component],
+        `prototype ${component} has ${generations.length} generation(s); lock descriptors before the next round`,
+        true,
+      );
+    }
+  }
+  return null;
+}
+
 export function suggestNext({ project, argv = [], command = null, result = null } = {}) {
   project = path.resolve(project || projectFrom(argv));
   if (['docs', 'models', 'contract', 'help'].includes(command)) return null;
@@ -143,6 +164,8 @@ export function suggestNext({ project, argv = [], command = null, result = null 
     return suggest(['gate0', project, '--task', id], 'research not approved; list paths, get human yes, write Approval, then gate0', true);
   }
   if (!exists(path.join(t.proofDir, 'results.json'))) {
+    const proto = prototypeHint(t);
+    if (proto) return proto;
     return suggest(['proof', project, '--task', id], 'no proof results yet; run the proof script, then lint it', false);
   }
   return suggest(['gate', project, '--task', id], 'run the full gate', true);
@@ -159,6 +182,8 @@ export function homeSuggestions(project) {
   try { t = resolveTask(project, []); } catch { /* ambiguous or none */ }
   if (t) {
     add(['gate', project, '--task', t.id], 'full gate for this task', true);
+    const proto = prototypeHint(t);
+    if (proto) add(proto.argv, proto.reason, proto.safe);
     add(['task', 'show', project, '--task', t.id], 'task state and paths', true);
     add(['task', 'close', project, '--task', t.id, ...((t.task.mode || 'main') === 'side' ? ['--promote-explainer'] : [])], 'close the task', false);
   } else {

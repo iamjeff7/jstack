@@ -43,10 +43,15 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - Cover states: loading, empty, error, success, disabled, hover, `:focus-visible`, open dialog.
 - Capture 1440, 768, 390 in normal data plus dense data. The viewport set must cover the widest layout the design can produce: the fixed triple is insufficient for wide canvases, wide tables, and dashboards, so add a wide tier (1920) when content can exceed the 1440 column and a narrow tier (360) when the layout collapses.
 - Extra tiers are measured, not new shot folders: assert overflow at each tier (extra widths are extra keys in `asserts.overflow`) plus geometry, and record each tier in `results.json` under `asserts.viewports` with its capture path and hash. The canonical 1440/768/390 shot folders stay as they are, so proof-lint keeps its floor.
-- Enforcement is mechanical: proof-lint fails a proof missing any of the three viewports, and gate fails a project with no `proof/results.json` unless `spec.md` records `no-ui-proof: true` plus a `no-ui-proof-reason`.
+- Enforcement is mechanical: proof-lint fails a proof missing any of the three viewports, and gate fails a project with no `proof/results.json` unless the spec records a lane. Login wall: `ui-proof: evidence-only` plus `ui-proof-reason`, with the EVIDENCE fields in A1. No UI at all: `no-ui-proof: true` plus `no-ui-proof-reason`.
 - Main page views capture full page. State shots (dialog, focus, hover, loading, error, empty) stay viewport.
 - Forms capture full page plus one scrolled shot showing below-fold fields.
 - Script each state open, assert element visible, then capture.
+
+## A1. Evidence-only UI lane, login wall
+- Use only when a scripted Playwright run cannot authenticate. `spec.md` records `ui-proof: evidence-only` plus `ui-proof-reason: <why the script cannot log in>`.
+- `EVIDENCE.md` carries four fields: `Viewport:` with 1440, 768, 390 (or the measured tiers), `Measured asserts:` with the DOM numbers, `Console status:` clean, `Commit under test:` a 7 to 40 char hex SHA.
+- This is a task-level lane, not a silent skip. Missing or vague fields fail the gate. Chrome screenshots stay in EVIDENCE next to the measured asserts.
 
 ## B. Visual taste and readability rubric, per screenshot
 - Typography and readability:

@@ -18,6 +18,7 @@ import {
   addDeliverable, addSubtask, ensureDeliverablesSection, findDeliverable, findSubtask,
   nextSubtaskId, readDeliverables, setDeliverableStatus, summary,
 } from './lib/deliverables.mjs';
+import { lintEvidenceUiProof, readUiProofEscape } from './lib/ui-proof.mjs';
 
 const VALUE_FLAGS = ['project', 'task', 'deliverable', 'from-prompt', 'name', 'spec', 'subtask', 'reason'];
 const argv = process.argv.slice(2);
@@ -95,9 +96,19 @@ function proofTags(proofDir) {
   return { tags, results };
 }
 
-function hasNoUiProof(t) {
+function uiProofEscape(t) {
   const spec = fs.existsSync(t.specPath) ? fs.readFileSync(t.specPath, 'utf8') : '';
-  return /^no-ui-proof:\s*true\s*$/m.test(spec) && /^no-ui-proof-reason:\s*\S+/m.test(spec);
+  const lane = readUiProofEscape(spec);
+  if (lane.noUi && !lane.evidenceOnly && lane.reason) return { ok: true, mode: 'no-ui-proof', errors: [] };
+  if (lane.evidenceOnly && !lane.noUi) {
+    const errors = [];
+    if (!lane.reason) errors.push('ui-proof: evidence-only needs ui-proof-reason in spec.md');
+    const evidence = fs.existsSync(t.evidencePath) ? fs.readFileSync(t.evidencePath, 'utf8') : '';
+    if (!evidence) errors.push('missing EVIDENCE.md for the evidence-only UI lane');
+    else errors.push(...lintEvidenceUiProof(evidence));
+    return { ok: errors.length === 0, mode: 'evidence-only', errors };
+  }
+  return { ok: false, mode: 'scripted', errors: [] };
 }
 
 function evidenceIndex(t, deliverableId, subtaskId) {
@@ -208,7 +219,11 @@ try {
       target = open[0] || null;
     }
     const tags = proofTags(t.proofDir);
-    if (!tags && !hasNoUiProof(t)) throw new TaskError(`subtask close needs proof/results.json covering ${d.id} (or no-ui-proof: true plus reason in spec.md)`, 'proof');
+    const lane = tags ? null : uiProofEscape(t);
+    if (!tags && !lane.ok) {
+      const why = lane.errors.length ? `: ${lane.errors.join('; ')}` : '';
+      throw new TaskError(`subtask close needs proof/results.json covering ${d.id} (or ui-proof: evidence-only plus reason and EVIDENCE fields, or no-ui-proof: true plus reason when there is no UI)${why}`, 'proof');
+    }
     if (tags && !tags.tags.has(d.id)) throw new TaskError(`proof/results.json has no entry tagged deliverable: ${d.id}`, 'proof');
 
     const archived = [];
@@ -242,7 +257,7 @@ try {
     parsed = readDeliverables(t.taskFile);
     d = findDeliverable(parsed, d.id);
     const allDone = d.subtasks.every((s) => s.status === 'DONE');
-    if (allDone && (tags ? tags.tags.has(d.id) : hasNoUiProof(t))) {
+    if (allDone && (tags ? tags.tags.has(d.id) : lane.ok)) {
       setDeliverableStatus(t.taskFile, d.id, 'DONE');
     }
     parsed = readDeliverables(t.taskFile);
