@@ -41,8 +41,8 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
    Never write Approval before the yes.
 5. One-page spec with testable criteria, slices under 200 lines or 5 files,
    TDD, fast checks, E2E journeys plus asserts, contract diff, reviewer plus
-   critic, close with EVIDENCE.md: 2 consecutive green proof runs, risks,
-   unverified list.
+   critic, close with EVIDENCE.md: 2 consecutive green proof runs, the
+   before/after visual gate at the working width, risks, unverified list.
 6. Gate before done: `node <jstack>/scripts/jstack.mjs gate <projectDir>`.
    On failure open `references/gate-errors.md`, load the named doc, fix, rerun.
 

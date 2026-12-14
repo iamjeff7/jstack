@@ -24,4 +24,6 @@ In scope, bounded with numbers and units where a limit exists.
 
 ## Proof lane
 
-- Default: scripted UI proof. Login wall: record `ui-proof: evidence-only` plus `ui-proof-reason: <why>`, then put `Viewport`, `Measured asserts`, `Console status` and `Commit under test` in EVIDENCE.md. Use `no-ui-proof: true` plus a reason only when there is no UI.
+- Default: scripted UI proof. Record `working-width: <px>` (the width the user works at) when it is known. The proof carries the before/after `visualGate` at that width; see `design/ui-proof.md` A2 and A3.
+- Login wall: record `ui-proof: evidence-only` plus `ui-proof-reason: <why>`, then put `Viewport`, `Measured asserts`, `Console status`, `Commit under test` and the `## Visual gate` section in EVIDENCE.md.
+- Use `no-ui-proof: true` plus a reason only when there is no UI. Use `visual-gate: not-applicable` plus `visual-gate-reason: <why>` only when the change does not affect a rendered interface.

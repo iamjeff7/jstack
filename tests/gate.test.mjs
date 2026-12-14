@@ -19,6 +19,15 @@ const EVIDENCE_LANE = [
   '- Measured asserts: overflow true at all 3, h1 32px, button box 44px',
   '- Console status: clean (0 errors)',
   '- Commit under test: 0123456789abcdef',
+  '',
+  '## Visual gate',
+  '',
+  '- Working width: 1440',
+  '- State: settings dialog open',
+  '- Strategy: chrome-devtools',
+  '- Before: ![before](proof/shots/1440/01_dialog-before.png)',
+  '- After: ![after](proof/shots/1440/02_dialog-after.png)',
+  '- Proves: the footer no longer overlaps the save button',
 ];
 
 test('gate stays green for a task without a Deliverables section', () => {

@@ -8,7 +8,19 @@ Gate `scripts/proof-lint.mjs` cross-checks shots plus asserts against this file.
 
 ## Shots
 
-- No shots recorded yet. One line per `proof/shots/<viewport>/NN_name.png`, mirrored in proof/results.json.
+- No shots recorded yet. One line per `proof/shots/<viewport>/NN_name.png`, mirrored in proof/results.json:
+  `- proof/shots/1440/01_home.png | state: home | viewport: 1440 | strategy: playwright | proves: home renders without overflow`
+
+## Visual gate
+
+- No visual gate recorded yet. Two consecutive shots of the real dialog before and after the fix at the working width:
+  `- Working width: 1440`
+  `- State: settings dialog open`
+  `- Strategy: playwright`
+  `- Before: ![before](proof/shots/1440/02_dialog-before.png)`
+  `- After: ![after](proof/shots/1440/03_dialog-after.png)`
+  `- Proves: the footer no longer overlaps the save button`
+- Opt out only for a non-visual change with `visual-gate: not-applicable` plus `visual-gate-reason` in spec.md.
 
 ## Deliverable index
 

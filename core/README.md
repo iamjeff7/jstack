@@ -18,7 +18,7 @@ A deliverable is an acceptance unit recorded in TASK.md: id `D1`, `D2a`, status 
 
 - `jstack subtask start <project> --task <id> --deliverable <D> --from-prompt "<ask>"` derives the slug and next id, appends a named cycle to PROGRESS.md and a section to EVIDENCE.md, and refuses a DONE deliverable.
 - `jstack subtask show <project> --task <id> [--deliverable <D>] [--subtask <D.n>]` prints deliverable state plus proof tags.
-- `jstack subtask close <project> --task <id> --deliverable <D> [--subtask <D.n>]` needs proof/results.json tagged `deliverable: <D>` (or a valid UI proof lane: evidence-only EVIDENCE fields, or `no-ui-proof` when there is no UI) and refuses while any step `- [ ]` in its cycle is open. It archives that cycle and its EVIDENCE section under `subtasks/<D.n>/`, and EVIDENCE.md keeps a per-deliverable index.
+- `jstack subtask close <project> --task <id> --deliverable <D> [--subtask <D.n>]` needs proof/results.json tagged `deliverable: <D>` with shot metadata and the before/after visual gate (or a valid UI proof lane: evidence-only EVIDENCE fields, or `no-ui-proof` when there is no UI) and refuses while any step `- [ ]` in its cycle is open. It archives that cycle and its EVIDENCE section under `subtasks/<D.n>/`, and EVIDENCE.md keeps a per-deliverable index.
 - A deliverable is DONE only when its required sub-tasks are DONE and acceptance is proven. The full gate is red while any explicit deliverable is OPEN. `task close` refuses until every deliverable is DONE, unless `--partial --reason "<why>"` records the partial close in DECISIONS.md.
 - A task without a `## Deliverables` section behaves as one implicit deliverable and passes exactly as before. `migrate --deliverables` can synthesize the section for a legacy project.
 
@@ -34,7 +34,7 @@ A deliverable is an acceptance unit recorded in TASK.md: id `D1`, `D2a`, status 
 - G0-SPEC intent locked: problem, users, non goals, criteria testable.
 - G1-BUILD green: boot, type, lint, unit pass.
 - G2-PROOF passed: E2E journeys, contract diff, screenshots pass.
-- G3-DONE closed: report plus risks plus unverified list. Requires 2 consecutive green proof runs recorded with run IDs and timestamps.
+- G3-DONE closed: report plus risks plus unverified list. Requires 2 consecutive green proof runs recorded with run IDs and timestamps, plus the before/after visual gate at the user's working width (`design/ui-proof.md` A3). No screenshot, no DONE.
 - High risk adds G4-DESIGN approval, G5-SECURE sign off.
 - G5-SECURE blocks any shared URL or pilot: no public link until threat model, secret handling, auth, and rollback path pass and are recorded.
 
@@ -42,7 +42,7 @@ A deliverable is an acceptance unit recorded in TASK.md: id `D1`, `D2a`, status 
 - Scope, out of scope.
 - Commands plus outputs, machine JSON with command, exit, time, SHA.
 - Tests plus journeys, no placeholder tests.
-- Screenshots per state and viewport, each with shot hash.
+- Screenshots per state and viewport, each with state, viewport, strategy, proves and shot hash, plus the before/after visual gate at the working width.
 - Objective UI asserts JSON: overflow, type, contrast, touch boxes, console, network, plus geometry invariance (element boxes identical across at least three states) and per-state value asserts.
 - Rubric verdict per screenshot, 4 axes, top 1 to 3 polish items.
 - Contract diff result, exact method plus path plus fields both ways.

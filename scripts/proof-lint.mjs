@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
 import { collectProofDeliverables, readDeliverables } from './lib/deliverables.mjs';
+import { lintProofVisuals } from './lib/ui-proof.mjs';
 
 const argv = process.argv.slice(2);
 const projArg = firstPositional(argv, ['task', 'project']);
@@ -55,7 +56,7 @@ for (const f of files) {
 // sequential NN per viewport folder
 const byVp = {};
 for (const f of files) {
-  const m = f.match(/(1440|768|390)\/(\d\d)_/);
+  const m = f.match(/(\d{3,4})\/(\d\d)_/);
   if (!m) { errors.push(`bad name (want <viewport>/NN_name.png): ${f}`); continue; }
   (byVp[m[1]] = byVp[m[1]] || []).push(parseInt(m[2], 10));
 }
@@ -68,18 +69,23 @@ for (const vp of ['1440', '768', '390']) {
 }
 // EVIDENCE cross-check
 const evPath = t.evidencePath;
+let ev = '';
 if (fs.existsSync(evPath)) {
-  const ev = fs.readFileSync(evPath, 'utf8');
+  ev = fs.readFileSync(evPath, 'utf8');
   for (const f of files) {
     const short = f.split('/').slice(-2).join('/');
     if (!ev.includes(f) && !ev.includes(short)) errors.push(`EVIDENCE.md omits: ${f}`);
   }
-  const evShots = [...ev.matchAll(/`?(proof\/shots\/)?(1440|768|390)\/(\d\d_[A-Za-z0-9_]+\.png)`?/g)]
+  const evShots = [...ev.matchAll(/`?(proof\/shots\/)?(\d{3,4})\/(\d\d_[A-Za-z0-9_]+\.png)`?/g)]
     .map((m) => `proof/shots/${m[2]}/${m[3]}`);
   for (const f of new Set(evShots)) {
     if (!files.includes(f)) errors.push(`EVIDENCE lists shot missing from results: ${f}`);
   }
 } else errors.push('missing EVIDENCE.md');
+
+// Visual proof honesty plus the G3 before/after gate at the working width.
+const specText = fs.existsSync(t.specPath) ? fs.readFileSync(t.specPath, 'utf8') : '';
+errors.push(...lintProofVisuals({ results, evidenceText: ev, specText, artifact }).errors);
 const cov = results.shotCoverage;
 if (files.length === 0) errors.push('no shots in results.json: vacuous proof');
 // Verification honesty: asserts block must exist and be clean, not just shots.
