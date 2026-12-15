@@ -57,6 +57,51 @@ test('migrate folds legacy PLAN and PROGRESS into TASK.md', () => {
   assert.match(text, /## Deliverables/);
 });
 
+test('migrate folds split PLAN and PROGRESS into an existing task TASK.md', () => {
+  const project = tempDir();
+  const dir = path.join(project, '.jstack', 'tasks', '2026-12-11-demo');
+  write(path.join(dir, 'TASK.md'), [
+    '# TASK 2026-12-11-demo', '',
+    '- Id: 2026-12-11-demo',
+    '- Proof: proof',
+    '- Created: 2026-12-11', '',
+    '## Intent', '', 'Demo intent.', '',
+    '## Deliverables', '',
+    '### D1: Demo outcome',
+    'Status: OPEN',
+    'Spec: spec.md', '',
+    '## Notes', '', '- Demo note.', '',
+  ].join('\n'));
+  write(path.join(dir, 'PLAN.md'), [
+    '# PLAN.md - demo', '', 'Draft.', '',
+    '## Tasks', '', '### 1. First slice', '',
+    '- Done: works.',
+    '- Proof: gate.', '',
+  ].join('\n'));
+  write(path.join(dir, 'PROGRESS.md'), [
+    '# PROGRESS.md - demo', '', '## 2026-12-11 first cycle', '', '- DONE: built.', '',
+  ].join('\n'));
+
+  const dry = run(['migrate', project]);
+  assert.equal(dry.code, 0, dry.stdout);
+  assert.deepEqual(dry.json.taskMerges, ['2026-12-11-demo/PLAN.md', '2026-12-11-demo/PROGRESS.md']);
+  assert.equal(fs.existsSync(path.join(dir, 'PLAN.md')), true);
+
+  const out = run(['migrate', project, '--apply']);
+  assert.equal(out.code, 0, out.stdout);
+  assert.equal(fs.existsSync(path.join(dir, 'PLAN.md')), false);
+  assert.equal(fs.existsSync(path.join(dir, 'PROGRESS.md')), false);
+  const text = fs.readFileSync(path.join(dir, 'TASK.md'), 'utf8');
+  assert.match(text, /## Tasks/);
+  assert.match(text, /### 1\. First slice/);
+  assert.match(text, /## Progress/);
+  assert.match(text, /## 2026-12-11 first cycle/);
+  assert.match(text, /## Deliverables/);
+
+  const again = run(['migrate', project, '--apply'], { expect: 1 });
+  assert.match(JSON.stringify(again.json), /nothing to migrate/);
+});
+
 test('migrate without --deliverables keeps the old output shape', () => {
   const project = legacyProject();
   const out = run(['migrate', project, '--name', 'plain-demo', '--apply']);
