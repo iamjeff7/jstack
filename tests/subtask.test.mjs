@@ -5,7 +5,7 @@ import test from 'node:test';
 import { editProof, makeTask, run, taskFile, tempDir, write, writeProof } from './helpers.mjs';
 
 function checkCycle(project, id) {
-  const file = path.join(project, '.jstack', 'tasks', 'demo', 'PROGRESS.md');
+  const file = taskFile(project);
   const text = fs.readFileSync(file, 'utf8');
   const lines = text.split('\n');
   const at = lines.findIndex((l) => l.startsWith('## ') && l.includes(id));
@@ -32,7 +32,7 @@ test('subtask start derives IDs, opens progress and evidence, and refuses a DONE
   const task = fs.readFileSync(taskFile(project), 'utf8');
   assert.match(task, /#### D1\.1: build the endpoint/);
   assert.match(task, /#### D1\.2: render the form/);
-  const progress = fs.readFileSync(path.join(project, '.jstack', 'tasks', 'demo', 'PROGRESS.md'), 'utf8');
+  const progress = fs.readFileSync(taskFile(project), 'utf8');
   assert.match(progress, /## \d{4}-\d{2}-\d{2} D1\.1 build-endpoint/);
   const evidence = fs.readFileSync(path.join(project, '.jstack', 'tasks', 'demo', 'EVIDENCE.md'), 'utf8');
   assert.match(evidence, /### D1\.1/);
@@ -112,6 +112,50 @@ test('subtask close accepts a valid evidence-only UI lane and rejects missing fi
   const closed = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1']);
   assert.equal(closed.code, 0, closed.stdout);
   assert.equal(closed.json.deliverableStatus, 'DONE');
+});
+
+test('subtask start --unit adds a third-level unit under an existing sub-task', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project);
+  const s = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'build the endpoint']);
+  assert.equal(s.json.subtask, 'D1.1');
+  const u1 = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--unit', 'D1.1', '--from-prompt', 'unit one']);
+  assert.equal(u1.code, 0, u1.stdout);
+  assert.equal(u1.json.unit, 'D1.1.1');
+  const u2 = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--unit', 'D1.1', '--from-prompt', 'unit two']);
+  assert.equal(u2.json.unit, 'D1.1.2');
+
+  const task = fs.readFileSync(taskFile(project), 'utf8');
+  assert.match(task, /##### D1\.1\.1: unit one/);
+  assert.match(task, /##### D1\.1\.2: unit two/);
+  assert.match(task, /## \d{4}-\d{2}-\d{2} D1\.1\.1 unit-one/);
+  const show = run(['subtask', 'show', project, '--task', 'demo', '--deliverable', 'D1']);
+  assert.deepEqual(show.json.deliverables[0].subtasks[0].units.map((u) => u.id), ['D1.1.1', 'D1.1.2']);
+});
+
+test('subtask close requires --unit while several units are open, then closes parent', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project);
+  run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'build the endpoint']);
+  run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--unit', 'D1.1', '--from-prompt', 'unit one']);
+  run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--unit', 'D1.1', '--from-prompt', 'unit two']);
+
+  const ambiguous = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.1'], { expect: 1 });
+  assert.match(JSON.stringify(ambiguous.json), /--unit/);
+
+  checkCycle(project, 'D1.1.1');
+  checkCycle(project, 'D1.1.2');
+  checkCycle(project, 'D1.1');
+  assert.equal(run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--unit', 'D1.1.1']).code, 0);
+  const mid = run(['subtask', 'show', project, '--task', 'demo', '--deliverable', 'D1']);
+  assert.equal(mid.json.deliverables[0].status, 'OPEN');
+  assert.deepEqual(mid.json.deliverables[0].subtasks[0].units.map((u) => u.status), ['DONE', 'OPEN']);
+  const parent = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.1']);
+  assert.equal(parent.code, 0, parent.stdout);
+  assert.equal(parent.json.deliverableStatus, 'DONE');
+  assert.ok(fs.existsSync(path.join(project, '.jstack', 'tasks', 'demo', 'subtasks', 'D1.1.1', 'PROGRESS.md')));
 });
 
 test('subtask close needs an explicit sub-task when several are open', () => {

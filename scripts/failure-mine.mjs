@@ -3,7 +3,7 @@
  * Call when: gate or proof fails, or PROGRESS shows BLOCKED, or nightly review needs deltas.
  * Do not call: to fix code, this only diagnoses; use curate to archive a delta.
  * Usage: node scripts/failure-mine.mjs <projectDir> [--task <id>]
- * Reads task proof/results.json plus EVIDENCE.md plus PROGRESS.md when present. Writes nothing.
+ * Reads task proof/results.json plus EVIDENCE.md plus the merged TASK.md cycles when present. Writes nothing.
  * Output: JSON { ok, findings[<=3] } on stdout. Exit 0 always unless bad args.
  */
 import fs from 'node:fs';
@@ -51,7 +51,7 @@ else {
 const prog = read(t.progressPath);
 if (prog) {
   const blocked = [...prog.matchAll(/^.*BLOCKED:\s*(.+)$/gm)].map((m) => m[1].trim()).filter((b) => b && !/^<.*>$/.test(b));
-  for (const b of blocked.slice(0, 3)) push('PROGRESS BLOCKED', b.slice(0, 120), 'core/progress-template.md', 'Convert BLOCKED to delta or escalate with owner.');
+  for (const b of blocked.slice(0, 3)) push('PROGRESS BLOCKED', b.slice(0, 120), 'core/task-template.md', 'Convert BLOCKED to delta or escalate with owner.');
 }
 
 console.log(JSON.stringify({ ok: true, project: proj, findings }, null, 2));

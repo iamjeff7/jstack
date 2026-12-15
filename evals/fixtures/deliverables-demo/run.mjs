@@ -74,10 +74,13 @@ try {
     '### D1: Login flow accepts valid credentials',
     'Status: OPEN',
     'Spec: spec.md', '',
+    '## Tasks', '',
+    '### 1. First slice', '',
+    '- Done: demo passes with proof and a recorded gate run.', '',
+    '- Check: gate plus proof/results.json.', '',
     '## Notes', '',
     '- Demo state.', '',
   ].join('\n'));
-  write(path.join(taskDir, 'PROGRESS.md'), '# PROGRESS\n');
   write(path.join(taskDir, 'EVIDENCE.md'), '# EVIDENCE\n');
   write(path.join(project, '.jstack', 'STATUS.md'), '# STATUS\n');
   write(path.join(project, '.jstack', 'DECISIONS.md'), '# DECISIONS\n\n## Decisions\n\n- 2026-01-01: demo uses the login flow.\n');
@@ -135,7 +138,7 @@ try {
   const second = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'render the login form']);
   if (first.subtask !== 'D1.1' || second.subtask !== 'D1.2') throw new Error(`unexpected sub-task ids: ${first.subtask}, ${second.subtask}`);
 
-  const progressFile = path.join(taskDir, 'PROGRESS.md');
+  const progressFile = path.join(taskDir, 'TASK.md');
   write(progressFile, fs.readFileSync(progressFile, 'utf8').replace(/- \[ \]/g, '- [x]'));
 
   const shots = [

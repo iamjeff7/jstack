@@ -65,7 +65,7 @@ Work ruled beyond the destination. Closed, never graduates. Returns only if the 
 The human never edits this section by hand. The agent records approval after an explicit yes in chat.
 
 Human lane:
-1. List the relative paths to review: RESEARCH.md, SPEC.md, PLAN.md, DECISIONS.md.
+1. List the relative paths to review: RESEARCH.md, SPEC.md, TASK.md, DECISIONS.md.
 2. Encourage the human to read them, then ask for affirmation with a normal chat prompt or the host's interactive question tool.
 3. Only after an explicit yes, write (use `git config user.name` for By, or ask):
 Approved: yes

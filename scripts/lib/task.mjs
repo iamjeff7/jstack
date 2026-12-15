@@ -79,6 +79,7 @@ export function parseTaskFile(file) {
   const out = {};
   const text = fs.readFileSync(file, 'utf8');
   for (const line of text.split(/\r?\n/)) {
+    if (/^##\s/.test(line)) break;
     const m = line.match(/^\s*-\s*([A-Za-z][A-Za-z0-9 _-]*):\s*(.*)$/);
     if (m) out[m[1].trim().toLowerCase().replace(/\s+/g, '-')] = m[2].trim();
   }
@@ -170,8 +171,8 @@ export function resolveTask(projectDir, argv = [], env = process.env) {
     taskFile,
     specPath,
     researchPath: path.join(stateDir, 'RESEARCH.md'),
-    planPath: path.join(stateDir, 'PLAN.md'),
-    progressPath: path.join(stateDir, 'PROGRESS.md'),
+    planPath: taskFile,
+    progressPath: taskFile,
     evidencePath: legacy ? path.join(project, 'EVIDENCE.md') : path.join(stateDir, 'EVIDENCE.md'),
     proofDir: legacy ? path.join(project, 'proof') : path.resolve(stateDir, proofRel),
     decisionsPath: path.join(project, '.jstack', 'DECISIONS.md'),

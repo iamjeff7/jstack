@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {
+  addUnit, findUnit, knownIds, nextUnitId, parseDeliverables,
+  setDeliverableStatus, summary, validateDeliverables,
+} from '../scripts/lib/deliverables.mjs';
+import { tempDir, write } from './helpers.mjs';
+
+const TREE = [
+  '# TASK demo', '',
+  '## Deliverables', '',
+  '### D1: top outcome',
+  'Status: OPEN',
+  'Spec: SPEC.md#problem',
+  '',
+  '#### D1.1: first cycle',
+  'Status: OPEN',
+  'Spec: SPEC.md#problem',
+  '',
+  '##### D1.1.1: first finer unit',
+  'Status: OPEN',
+  'Spec: SPEC.md#problem',
+  '',
+  '#### D1.2: second cycle',
+  'Status: OPEN',
+  'Spec: SPEC.md#problem',
+  '',
+  '## Tasks', '',
+  '### 1. First slice',
+  '- Done: testable criteria',
+  '- Check: command',
+  '',
+].join('\n');
+
+function taskFile() {
+  return write(path.join(tempDir(), 'TASK.md'), TREE);
+}
+
+test('parseDeliverables reads a third-level unit under its sub-task', () => {
+  const parsed = parseDeliverables(TREE);
+  assert.equal(parsed.deliverables.length, 1);
+  const sub = parsed.deliverables[0].subtasks[0];
+  assert.equal(sub.id, 'D1.1');
+  assert.equal(sub.units.length, 1);
+  assert.deepEqual(sub.units[0], {
+    id: 'D1.1.1', outcome: 'first finer unit', status: 'OPEN',
+    spec: 'SPEC.md#problem', subtask: 'D1.1', deliverable: 'D1',
+  });
+  assert.equal(parsed.deliverables[0].subtasks[1].units.length, 0);
+});
+
+test('knownIds includes deliverables, sub-tasks and units', () => {
+  const ids = knownIds(parseDeliverables(TREE));
+  for (const id of ['D1', 'D1.1', 'D1.1.1', 'D1.2']) assert.ok(ids.has(id), id);
+});
+
+test('validateDeliverables refuses a DONE sub-task with an OPEN unit', () => {
+  const parsed = parseDeliverables(TREE.replace('#### D1.1: first cycle\nStatus: OPEN', '#### D1.1: first cycle\nStatus: DONE'));
+  const errors = validateDeliverables(parsed);
+  assert.ok(errors.some((e) => /D1\.1 is DONE but units are open: D1\.1\.1/.test(e)), errors.join('; '));
+});
+
+test('validateDeliverables accepts a DONE sub-task when its unit is DONE', () => {
+  const parsed = parseDeliverables(TREE
+    .replace('#### D1.1: first cycle\nStatus: OPEN', '#### D1.1: first cycle\nStatus: DONE')
+    .replace('##### D1.1.1: first finer unit\nStatus: OPEN', '##### D1.1.1: first finer unit\nStatus: DONE'));
+  assert.deepEqual(validateDeliverables(parsed), []);
+});
+
+test('validateDeliverables refuses a unit whose id is not under its sub-task', () => {
+  const parsed = parseDeliverables(TREE.replace('##### D1.1.1:', '##### D2.1.1:'));
+  assert.ok(validateDeliverables(parsed).some((e) => /D2\.1\.1 does not belong to sub-task D1\.1/.test(e)));
+});
+
+test('setDeliverableStatus marks a unit without moving parent statuses', () => {
+  const file = taskFile();
+  assert.equal(setDeliverableStatus(file, 'D1.1.1', 'DONE'), true);
+  const parsed = parseDeliverables(readFile(file));
+  assert.equal(parsed.deliverables[0].status, 'OPEN');
+  assert.equal(parsed.deliverables[0].subtasks[0].status, 'OPEN');
+  assert.equal(findUnit(parsed, 'D1.1.1').unit.status, 'DONE');
+});
+
+test('nextUnitId derives the next third-level id under one sub-task', () => {
+  const parsed = parseDeliverables(TREE);
+  assert.equal(nextUnitId(parsed, 'D1.1'), 'D1.1.2');
+  assert.equal(nextUnitId(parsed, 'D1.2'), 'D1.2.1');
+  assert.equal(nextUnitId(parsed, 'D9.1'), null);
+});
+
+test('addUnit inserts a unit under the named sub-task only', () => {
+  const file = taskFile();
+  assert.equal(addUnit(file, 'D1.2', { id: 'D1.2.1', outcome: 'second finer unit' }), true);
+  const parsed = parseDeliverables(readFile(file));
+  assert.equal(parsed.deliverables[0].subtasks[0].units.length, 1);
+  assert.equal(parsed.deliverables[0].subtasks[1].units[0].id, 'D1.2.1');
+  assert.equal(parsed.deliverables[0].subtasks[1].units[0].spec, 'SPEC.md');
+});
+
+test('summary nests units inside their sub-task', () => {
+  const s = summary(parseDeliverables(TREE));
+  assert.deepEqual(s[0].subtasks[0].units.map((u) => u.id), ['D1.1.1']);
+});
+
+function readFile(file) {
+  return fs.readFileSync(file, 'utf8');
+}

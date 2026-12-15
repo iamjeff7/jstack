@@ -22,7 +22,7 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - Proof script asserts every app route has at least 1 screenshot.
 - Proof script fails on any shot that maps to no route or state (orphan page).
 - Coverage result stored in `results.json` as `shotCoverage: {routes, orphanShots, pass}`.
-- Shots and journeys may carry `deliverable: <ID>` matching `## Deliverables` in TASK.md. proof-lint fails unknown IDs, requires shot coverage for every tagged deliverable, and reports a per-deliverable summary. A DONE deliverable needs at least one tagged proof entry.
+- Shots and journeys may carry `deliverable: <ID>` matching `## Deliverables` in TASK.md: `D1`, `D1.1`, or `D1.1.1`. proof-lint and gate map sub-task and unit IDs to their parent deliverable, fail unknown IDs, require shot coverage for every tagged deliverable, and report a per-deliverable summary. A DONE deliverable needs at least one tagged proof entry.
 
 ## A. Objective DOM and style assertions, Playwright, no guesswork
 - Assert `document.scrollingElement.scrollWidth <= window.innerWidth` at 1440, 768, 390.

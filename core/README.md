@@ -4,7 +4,7 @@ Language agnostic delivery workflow. Replaces bstack.
 
 ## Task state layout
 
-Per task, under `<project>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, SPEC.md, EVIDENCE.md, proof/, plus `subtasks/<D.n>/` archives for closed sub-task cycles. The task directory name is the id (date plus slug derived from the ask), so file names stay simple.
+Per task, under `<project>/.jstack/tasks/<id>/`: TASK.md (metadata, `## Deliverables`, `## Tasks` map, `## Progress` cycles), RESEARCH.md, SPEC.md, EVIDENCE.md, proof/, plus `subtasks/<D.n>/` archives for closed cycles. PLAN.md and PROGRESS.md were merged into TASK.md; legacy copies fold on `jstack migrate`. The task directory name is the id (date plus slug derived from the ask), so file names stay simple.
 Project-level, under `<project>/.jstack/`: STATUS.md (active task table), DECISIONS.md (shared memory), METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/ (closed bundles, never edited), archive/deltas/ (curator output).
 Explainers is one shared notebook. A main task writes it directly. A side task stages under `.jstack/tasks/<id>/explainers/` and promotes only at close with `task close <id> --promote-explainer`. Changed shared files refuse promotion unless `--force`, which records the supersession.
 Prototype rounds live under `.jstack/tasks/<id>/prototypes/<component>/DESIGN.md`, with numbered generation directories beside it. A confirmed generation is frozen: later work opens a new numbered directory instead of editing it. The component DESIGN.md holds `## Locked` and `## Rejected` descriptor IDs; `jstack prototype select --prototype <component>` lists IDs from generations, and `jstack prototype next --component <name>` carries locked IDs forward and refuses to start a component that omits them. Prototypes carry no proof; proof is only for the final task result.
@@ -14,12 +14,12 @@ Legacy flat projects (root SPEC.md, EVIDENCE.md, proof/, flat .jstack files) res
 
 ## Deliverables and sub-tasks
 
-A deliverable is an acceptance unit recorded in TASK.md: id `D1`, `D2a`, status OPEN or DONE, one-line outcome, spec pointer. A sub-task is one bounded work cycle toward exactly one deliverable, id `<deliverable>.<n>` (`D2c.1`). One deliverable has many sub-tasks; one sub-task never serves two.
+A deliverable is an acceptance unit recorded in TASK.md: id `D1`, `D2a`, status OPEN or DONE, one-line outcome, spec pointer. A sub-task is one bounded work cycle toward exactly one deliverable, id `<deliverable>.<n>` (`D2c.1`). A unit is a finer work unit under one sub-task, id `<sub-task>.<n>` (`D2c.1.1`). One deliverable has many sub-tasks; one sub-task never serves two; one unit never serves two.
 
-- `jstack subtask start <project> --task <id> --deliverable <D> --from-prompt "<ask>"` derives the slug and next id, appends a named cycle to PROGRESS.md and a section to EVIDENCE.md, and refuses a DONE deliverable.
-- `jstack subtask show <project> --task <id> [--deliverable <D>] [--subtask <D.n>]` prints deliverable state plus proof tags.
-- `jstack subtask close <project> --task <id> --deliverable <D> [--subtask <D.n>]` needs proof/results.json tagged `deliverable: <D>` with shot metadata and the before/after visual gate (or a valid UI proof lane: evidence-only EVIDENCE fields, or `no-ui-proof` when there is no UI) and refuses while any step `- [ ]` in its cycle is open. It archives that cycle and its EVIDENCE section under `subtasks/<D.n>/`, and EVIDENCE.md keeps a per-deliverable index.
-- A deliverable is DONE only when its required sub-tasks are DONE and acceptance is proven. The full gate is red while any explicit deliverable is OPEN. `task close` refuses until every deliverable is DONE, unless `--partial --reason "<why>"` records the partial close in DECISIONS.md.
+- `jstack subtask start <project> --task <id> --deliverable <D> --from-prompt "<ask>"` derives the slug and next id, appends a named cycle to TASK.md and a section to EVIDENCE.md, and refuses a DONE deliverable. Add `--unit <D.n>` to open a third-level unit under an existing sub-task.
+- `jstack subtask show <project> --task <id> [--deliverable <D>] [--subtask <D.n>] [--unit <D.n.n>]` prints deliverable state, nested units, plus proof tags.
+- `jstack subtask close <project> --task <id> --deliverable <D> [--subtask <D.n>] [--unit <D.n.n>]` needs proof/results.json tagged `deliverable: <D>`, `<D.n>`, or `<D.n.n>` with shot metadata and the before/after visual gate (or a valid UI proof lane: evidence-only EVIDENCE fields, or `no-ui-proof` when there is no UI) and refuses while any step `- [ ]` in its cycle is open. It archives that cycle and its EVIDENCE section under `subtasks/<id>/`, and EVIDENCE.md keeps a per-deliverable index. Closing a sub-task requires its units DONE.
+- A deliverable is DONE only when its required sub-tasks and units are DONE and acceptance is proven. The full gate is red while any explicit deliverable is OPEN. `task close` refuses until every deliverable is DONE, unless `--partial --reason "<why>"` records the partial close in DECISIONS.md.
 - A task without a `## Deliverables` section behaves as one implicit deliverable and passes exactly as before. `migrate --deliverables` can synthesize the section for a legacy project.
 
 ## Cite shorthand

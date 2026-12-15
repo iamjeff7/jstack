@@ -29,7 +29,7 @@ const TECHNIQUES = [
   { concept: 'Forward pressure: intake to slice', source: 'Dex factory', home: 'playbooks/slice-loop.md', check: 'slice under 200 lines or 5 files' },
   { concept: 'Specs as code', source: 'Sean Grove via Dex', home: 'evals/fixtures/issuebench/SPEC.md', check: 'spec gate: SPEC.md headings + research cite' },
   { concept: 'Decisions apart from progress', source: 'Anthropic + practitioner consensus', home: 'core/decisions-template.md', check: 'spec requires .jstack/DECISIONS.md' },
-  { concept: 'Archive done cycles', source: 'Practitioner consensus', home: 'core/progress-template.md', check: 'archive/ past ~100 lines, convention' },
+  { concept: 'Archive done cycles', source: 'Practitioner consensus', home: 'core/task-template.md', check: 'archive/ past ~100 lines, convention' },
   { concept: 'Agent-grade tool surface', source: 'Anthropic tool-use + Dex #4', home: 'scripts/jstack.mjs', check: 'dispatcher envelope + eval across 3 projects' },
   { concept: 'Skill discovery via AGENTS.md', source: 'AGENTS.md standard + Anthropic skills', home: 'AGENTS.md', check: 'docs-sync verifies links resolve' },
   { concept: 'Playbook frontmatter', source: 'Anthropic skills L1 metadata', home: 'playbooks/slice-loop.md', check: 'docs-sync requires Use-when line' },

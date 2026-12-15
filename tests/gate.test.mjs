@@ -51,6 +51,27 @@ test('gate is red while a deliverable is OPEN and green once it is DONE', () => 
   assert.equal(green.json.deliverables.ok, true);
 });
 
+test('gate accepts proof tagged with a third-level unit', () => {
+  const project = tempDir();
+  makeGreenProject(project, { deliverables: 'D1' });
+  const file = taskFile(project);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
+    .replace('Status: OPEN', 'Status: DONE')
+    .replace('## Notes', [
+      '#### D1.1: cycle',
+      'Status: DONE',
+      'Spec: SPEC.md', '',
+      '##### D1.1.1: unit',
+      'Status: DONE',
+      'Spec: SPEC.md', '',
+      '## Notes',
+    ].join('\n')));
+  writeProof(project, { deliverable: 'D1.1.1' });
+  const out = run(['gate', project, '--task', 'demo']);
+  assert.equal(out.code, 0, out.stdout);
+  assert.equal(out.json.deliverables.ok, true);
+});
+
 test('gate rejects a DONE deliverable that still has an open sub-task', () => {
   const project = tempDir();
   makeGreenProject(project, { deliverables: 'D1' });

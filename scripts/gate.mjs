@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
-import { collectProofDeliverables, readDeliverables, summary, validateDeliverables } from './lib/deliverables.mjs';
+import { collectProofDeliverables, knownIds, readDeliverables, summary, validateDeliverables } from './lib/deliverables.mjs';
 import { lintEvidenceUiProof, readUiProofEscape } from './lib/ui-proof.mjs';
 
 const argv = process.argv.slice(2);
@@ -47,13 +47,24 @@ if (del.present) {
   if (fs.existsSync(resultsPath)) {
     try { proofTags = collectProofDeliverables(JSON.parse(fs.readFileSync(resultsPath, 'utf8'))); } catch { proofTags = null; }
   }
-  const known = new Set(del.deliverables.map((d) => d.id));
+  const known = knownIds(del);
+  const parent = new Map();
+  for (const d of del.deliverables) {
+    parent.set(d.id, d.id);
+    for (const s of d.subtasks) {
+      parent.set(s.id, d.id);
+      for (const u of s.units || []) parent.set(u.id, d.id);
+    }
+  }
+  if (!del.present) parent.set('D1', 'D1');
+  const covered = new Set();
   for (const id of Object.keys(proofTags || {})) {
     if (!known.has(id)) delErrors.push(`proof names unknown deliverable: ${id}`);
+    else covered.add(parent.get(id));
   }
   for (const d of del.deliverables) {
     if (d.status !== 'DONE') delErrors.push(`deliverable OPEN: ${d.id} ${d.outcome || ''}`.trim());
-    else if (proofTags && !proofTags[d.id]) delErrors.push(`deliverable ${d.id} is DONE without proof coverage (tag a shot or journey with deliverable: ${d.id})`);
+    else if (proofTags && !covered.has(d.id)) delErrors.push(`deliverable ${d.id} is DONE without proof coverage (tag a shot or journey with deliverable: ${d.id})`);
   }
 }
 out.deliverables = { present: del.present, implicit: del.implicit, ok: delErrors.length === 0, state: summary(del), errors: delErrors };

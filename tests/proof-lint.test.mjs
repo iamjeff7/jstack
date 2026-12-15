@@ -14,6 +14,25 @@ test('proof-lint accepts deliverable tags and reports a per-deliverable summary'
   assert.equal(out.json.deliverables.D1.journeys, 1);
 });
 
+test('proof-lint maps a third-level unit tag to its deliverable', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  const file = taskFile(project);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Notes', [
+    '#### D1.1: cycle',
+    'Status: OPEN',
+    'Spec: SPEC.md', '',
+    '##### D1.1.1: unit',
+    'Status: OPEN',
+    'Spec: SPEC.md', '',
+    '## Notes',
+  ].join('\n')));
+  writeProof(project, { deliverable: 'D1.1.1' });
+  const out = run(['proof', project, '--task', 'demo']);
+  assert.equal(out.code, 0, out.stdout);
+  assert.equal(out.json.deliverables.D1.shots, 5);
+});
+
 test('proof-lint fails an unknown deliverable id', () => {
   const project = tempDir();
   makeTask(project, { deliverables: 'D1' });

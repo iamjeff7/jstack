@@ -1,6 +1,7 @@
-/* Deliverable and sub-task state shared by gate, task, subtask, proof-lint.
+/* Deliverable, sub-task and unit state shared by gate, task, subtask, proof-lint.
  * A deliverable is an acceptance unit (D1, D2a). A sub-task is one bounded work
- * cycle toward exactly one deliverable, id <deliverable>.<n> (D2c.1).
+ * cycle toward exactly one deliverable, id <deliverable>.<n> (D2c.1). A unit is
+ * a finer work unit under one sub-task, id <sub-task>.<n> (D2c.1.1).
  * State lives inside the same TASK.md, never in a second task.
  *
  * TASK.md shape:
@@ -14,12 +15,17 @@
  *   Status: OPEN
  *   Spec: SPEC.md#problem
  *
+ *   ##### D1.1.1: one-line outcome
+ *   Status: OPEN
+ *   Spec: SPEC.md#problem
+ *
  * A task without the section keeps today's behavior: one implicit deliverable.
  */
 import fs from 'node:fs';
 
 const DELIVERABLE_HEADING = /^###\s+(D\d+[A-Za-z]?)\s*:\s*(.*)$/;
 const SUBTASK_HEADING = /^####\s+(D\d+[A-Za-z]?\.\d+)\s*:\s*(.*)$/;
+const UNIT_HEADING = /^#####\s+(D\d+[A-Za-z]?\.\d+\.\d+)\s*:\s*(.*)$/;
 const STATUS_LINE = /^\s*Status:\s*(\S+)\s*$/i;
 const SPEC_LINE = /^\s*Spec:\s*(.*)$/i;
 
@@ -32,31 +38,46 @@ export function parseDeliverables(text) {
   const deliverables = [];
   let cur = null;
   let sub = null;
+  let unit = null;
   for (const line of lines.slice(start + 1, end)) {
     let m = line.match(DELIVERABLE_HEADING);
     if (m) {
       cur = { id: m[1].toUpperCase(), outcome: m[2].trim(), status: 'OPEN', spec: null, subtasks: [] };
       deliverables.push(cur);
       sub = null;
+      unit = null;
       continue;
     }
     m = line.match(SUBTASK_HEADING);
     if (m) {
       if (!cur) continue;
-      sub = { id: m[1].toUpperCase(), outcome: m[2].trim(), status: 'OPEN', spec: null, deliverable: cur.id };
+      sub = { id: m[1].toUpperCase(), outcome: m[2].trim(), status: 'OPEN', spec: null, deliverable: cur.id, units: [] };
       cur.subtasks.push(sub);
+      unit = null;
+      continue;
+    }
+    m = line.match(UNIT_HEADING);
+    if (m) {
+      if (!sub) continue;
+      unit = {
+        id: m[1].toUpperCase(), outcome: m[2].trim(), status: 'OPEN', spec: null,
+        subtask: sub.id, deliverable: cur.id,
+      };
+      sub.units.push(unit);
       continue;
     }
     m = line.match(STATUS_LINE);
     if (m) {
       const status = m[1].toUpperCase();
-      if (sub) sub.status = status;
+      if (unit) unit.status = status;
+      else if (sub) sub.status = status;
       else if (cur) cur.status = status;
       continue;
     }
     m = line.match(SPEC_LINE);
     if (m) {
-      if (sub) sub.spec = m[1].trim();
+      if (unit) unit.spec = m[1].trim();
+      else if (sub) sub.spec = m[1].trim();
       else if (cur) cur.spec = m[1].trim();
     }
   }
@@ -82,11 +103,25 @@ export function findSubtask(parsed, id) {
   return null;
 }
 
+export function findUnit(parsed, id) {
+  const want = String(id || '').toUpperCase();
+  for (const d of parsed.deliverables) {
+    for (const s of d.subtasks) {
+      const u = (s.units || []).find((x) => x.id === want);
+      if (u) return { deliverable: d, subtask: s, unit: u };
+    }
+  }
+  return null;
+}
+
 export function knownIds(parsed) {
   const ids = new Set();
   for (const d of parsed.deliverables) {
     ids.add(d.id);
-    for (const s of d.subtasks) ids.add(s.id);
+    for (const s of d.subtasks) {
+      ids.add(s.id);
+      for (const u of s.units || []) ids.add(u.id);
+    }
   }
   if (!parsed.present) ids.add('D1');
   return ids;
@@ -103,6 +138,17 @@ export function nextSubtaskId(parsed, deliverableId) {
   return `${d.id}.${max + 1}`;
 }
 
+export function nextUnitId(parsed, subtaskId) {
+  const hit = findSubtask(parsed, subtaskId);
+  if (!hit) return null;
+  let max = 0;
+  for (const u of hit.subtask.units || []) {
+    const m = u.id.match(/\.(\d+)$/);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  return `${hit.subtask.id}.${max + 1}`;
+}
+
 export function validateDeliverables(parsed) {
   const errors = [];
   const seen = new Set();
@@ -115,6 +161,16 @@ export function validateDeliverables(parsed) {
       seen.add(s.id);
       if (!s.id.startsWith(d.id + '.')) errors.push(`sub-task ${s.id} does not belong to deliverable ${d.id} (want ${d.id}.<n>)`);
       if (!['OPEN', 'DONE'].includes(s.status)) errors.push(`sub-task ${s.id}: status must be OPEN or DONE, got ${s.status}`);
+      for (const u of s.units || []) {
+        if (seen.has(u.id)) errors.push(`duplicate unit id: ${u.id}`);
+        seen.add(u.id);
+        if (!u.id.startsWith(s.id + '.')) errors.push(`unit ${u.id} does not belong to sub-task ${s.id} (want ${s.id}.<n>)`);
+        if (!['OPEN', 'DONE'].includes(u.status)) errors.push(`unit ${u.id}: status must be OPEN or DONE, got ${u.status}`);
+      }
+      if (s.status === 'DONE') {
+        const open = (s.units || []).filter((u) => u.status !== 'DONE');
+        if (open.length) errors.push(`sub-task ${s.id} is DONE but units are open: ${open.map((u) => u.id).join(', ')}`);
+      }
     }
     if (d.status === 'DONE') {
       const open = d.subtasks.filter((s) => s.status !== 'DONE');
@@ -154,7 +210,10 @@ export function summary(parsed) {
     status: d.status,
     outcome: d.outcome,
     spec: d.spec,
-    subtasks: d.subtasks.map((s) => ({ id: s.id, status: s.status, outcome: s.outcome, spec: s.spec })),
+    subtasks: d.subtasks.map((s) => ({
+      id: s.id, status: s.status, outcome: s.outcome, spec: s.spec,
+      units: (s.units || []).map((u) => ({ id: u.id, status: u.status, outcome: u.outcome, spec: u.spec })),
+    })),
   }));
 }
 
@@ -181,6 +240,7 @@ function visibleLines(lines) {
 }
 
 function headingLevel(line) {
+  if (/^#####\s+/.test(line)) return 5;
   if (/^####\s+/.test(line)) return 4;
   if (/^###\s+/.test(line)) return 3;
   if (/^##\s+/.test(line)) return 2;
@@ -193,8 +253,9 @@ export function setDeliverableStatus(taskFile, id, status) {
   const want = String(id).toUpperCase();
   const lines = fs.readFileSync(taskFile, 'utf8').split(/\r?\n/);
   const visible = visibleLines(lines);
-  const level = want.includes('.') ? 4 : 3;
-  const re = level === 4 ? SUBTASK_HEADING : DELIVERABLE_HEADING;
+  const dots = (want.match(/\./g) || []).length;
+  const level = dots >= 2 ? 5 : dots === 1 ? 4 : 3;
+  const re = level === 5 ? UNIT_HEADING : level === 4 ? SUBTASK_HEADING : DELIVERABLE_HEADING;
   const at = visible.findIndex((l) => {
     const m = l.match(re);
     return m && m[1].toUpperCase() === want;
@@ -228,6 +289,25 @@ export function addSubtask(taskFile, deliverableId, { id, outcome, spec = 'SPEC.
   if (end < 0) end = lines.length;
   while (end > at + 1 && lines[end - 1].trim() === '') end--;
   const block = ['', `#### ${id}: ${outcome}`, 'Status: OPEN', `Spec: ${spec}`];
+  lines.splice(end, 0, ...block);
+  fs.writeFileSync(taskFile, lines.join('\n'));
+  return true;
+}
+
+/* Append a third-level unit under its sub-task heading. */
+export function addUnit(taskFile, subtaskId, { id, outcome, spec = 'SPEC.md' } = {}) {
+  const want = String(subtaskId).toUpperCase();
+  const lines = fs.readFileSync(taskFile, 'utf8').split(/\r?\n/);
+  const visible = visibleLines(lines);
+  const at = visible.findIndex((l) => {
+    const m = l.match(SUBTASK_HEADING);
+    return m && m[1].toUpperCase() === want;
+  });
+  if (at < 0) return false;
+  let end = visible.findIndex((l, i) => i > at && headingLevel(l) && headingLevel(l) <= 4);
+  if (end < 0) end = lines.length;
+  while (end > at + 1 && lines[end - 1].trim() === '') end--;
+  const block = ['', `##### ${id}: ${outcome}`, 'Status: OPEN', `Spec: ${spec}`];
   lines.splice(end, 0, ...block);
   fs.writeFileSync(taskFile, lines.join('\n'));
   return true;

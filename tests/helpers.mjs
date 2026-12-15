@@ -75,7 +75,6 @@ export function makeTask(project, { id = 'demo', deliverables = 'D1', status = '
     '- Demo state.',
     extra,
   ].join('\n'));
-  write(path.join(dir, 'PROGRESS.md'), '# PROGRESS\n');
   write(path.join(dir, 'EVIDENCE.md'), '# EVIDENCE\n');
   write(path.join(project, '.jstack', 'STATUS.md'), '# STATUS\n\n## Active tasks\n');
   write(path.join(project, '.jstack', 'DECISIONS.md'), '# DECISIONS\n\n## Decisions\n\n- 2026-01-01: demo decision.\n');
@@ -270,9 +269,8 @@ export function makeGreenProject(project, { id = 'demo', deliverables = null } =
     'Based on RESEARCH.md 000000000000',
     '',
   ].join('\n'));
-  write(path.join(dir, 'PLAN.md'), [
-    '# PLAN', '',
-    '## Tasks', '',
+  fs.appendFileSync(path.join(dir, 'TASK.md'), [
+    '', '## Tasks', '',
     '### demo task', '',
     '- Done: demo passes with proof and a recorded gate run.', '',
   ].join('\n'));

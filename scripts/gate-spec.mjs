@@ -191,14 +191,14 @@ if (research && (evalMode ? /^Approved:\s*yes-eval\s*$/m : /^Approved:\s*yes\s*$
 
 if (plan) {
   const planTasks = sectionBody(stripMarkup(plan), '## Tasks');
-  if (planTasks === null) errors.push('PLAN.md omits: ## Tasks');
+  if (planTasks === null) errors.push('TASK.md omits: ## Tasks');
   else {
     const tasks = planTasks.split(/^### /m).slice(1);
-    if (!tasks.length) errors.push('PLAN.md has no tasks (decompose the spec into ordered tasks at SPEC lock)');
+    if (!tasks.length) errors.push('TASK.md has no tasks (decompose the spec into ordered tasks at SPEC lock)');
     for (const t of tasks) {
       const title = t.split('\n')[0].trim().slice(0, 60);
       const done = t.match(/^-\s*Done:\s*(.+)$/m);
-      if (!done || !hasMeat(done[1])) errors.push(`plan-task-missing-done: "${title}" has no Done criteria (each PLAN.md task needs done criteria plus proof method)`);
+      if (!done || !hasMeat(done[1])) errors.push(`plan-task-missing-done: "${title}" has no Done criteria (each TASK.md task needs done criteria plus a Check method)`);
     }
   }
 }
