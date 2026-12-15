@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* Migrate a legacy flat project into one task directory. No deps.
  * Call when: a project has split task files under .jstack/tasks/<id>/ (PLAN.md,
- * PROGRESS.md) or a legacy flat root SPEC.md (or spec.md)/EVIDENCE.md/proof/
- * plus flat .jstack state.
+ * PROGRESS.md) or a lowercase spec.md that needs canonical SPEC.md, or a legacy
+ * flat root SPEC.md (or spec.md)/EVIDENCE.md/proof/ plus flat .jstack state.
  * Do not call: when there is nothing split or flat to fold.
  * Usage: node scripts/migrate.mjs <projectDir> [--name <slug>] [--apply] [--force] [--deliverables]
  * Reads root SPEC.md, EVIDENCE.md, proof/, .jstack/RESEARCH.md, and folds
@@ -28,19 +28,31 @@ try {
 
   const tasksRoot = path.join(project, '.jstack', 'tasks');
   if (fs.existsSync(tasksRoot)) {
-    const taskMerges = fs.readdirSync(tasksRoot, { withFileTypes: true })
+    const taskIds = fs.readdirSync(tasksRoot, { withFileTypes: true })
       .filter((d) => d.isDirectory())
       .map((d) => d.name)
-      .sort()
-      .flatMap((id) => ['PLAN.md', 'PROGRESS.md']
-        .filter((name) => fs.existsSync(path.join(tasksRoot, id, name)))
-        .map((name) => ({ id, name, from: path.join(tasksRoot, id, name), label: `${id}/${name}` })));
-    if (taskMerges.length) {
+      .sort();
+    const taskMerges = taskIds.flatMap((id) => ['PLAN.md', 'PROGRESS.md']
+      .filter((name) => fs.existsSync(path.join(tasksRoot, id, name)))
+      .map((name) => ({ id, name, from: path.join(tasksRoot, id, name), label: `${id}/${name}` })));
+    const taskMoves = taskIds
+      .filter((id) => {
+        const names = fs.readdirSync(path.join(tasksRoot, id));
+        return names.includes('spec.md') && !names.includes('SPEC.md');
+      })
+      .map((id) => ({
+        id,
+        from: path.join(tasksRoot, id, 'spec.md'),
+        to: path.join(tasksRoot, id, 'SPEC.md'),
+        label: `${id}/spec.md`,
+      }));
+    if (taskMerges.length || taskMoves.length) {
       if (!apply) {
         console.log(JSON.stringify({
           ok: true, applied: false, project,
           taskMerges: taskMerges.map((m) => m.label),
-          next: { command: `jstack migrate ${project} --apply`, reason: 'dry run; add --apply to fold task files', safe: false },
+          taskMoves: taskMoves.map((m) => m.label),
+          next: { command: `jstack migrate ${project} --apply`, reason: 'dry run; add --apply to fold task files and rename specs', safe: false },
         }, null, 2));
         process.exit(0);
       }
@@ -58,10 +70,17 @@ try {
         fs.appendFileSync(taskFile, `\n${body}\n`);
         fs.unlinkSync(m.from);
       }
+      for (const m of taskMoves) {
+        fs.renameSync(m.from, m.to);
+        const taskFile = path.join(tasksRoot, m.id, 'TASK.md');
+        if (!fs.existsSync(taskFile)) continue;
+        fs.writeFileSync(taskFile, fs.readFileSync(taskFile, 'utf8').replace(/^Spec:[ \t]*spec\.md[ \t]*$/gmi, 'Spec: SPEC.md'));
+      }
       console.log(JSON.stringify({
         ok: true, applied: true, project,
         taskMerges: taskMerges.map((m) => m.label),
-        next: { command: `jstack gate ${project}`, reason: 'task files folded; verify the gate', safe: true },
+        taskMoves: taskMoves.map((m) => m.label),
+        next: { command: `jstack gate ${project}`, reason: 'task files folded and specs renamed; verify the gate', safe: true },
       }, null, 2));
       process.exit(0);
     }
