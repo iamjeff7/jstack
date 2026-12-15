@@ -32,7 +32,10 @@ const delSummary = {};
 const map = new Map();
 for (const d of del.deliverables) {
   map.set(d.id, d.id);
-  for (const s of d.subtasks) map.set(s.id, d.id);
+  for (const s of d.subtasks) {
+    map.set(s.id, d.id);
+    for (const u of s.units || []) map.set(u.id, d.id);
+  }
 }
 if (!del.present) map.set('D1', 'D1');
 for (const [raw, counts] of Object.entries(proofTags)) {

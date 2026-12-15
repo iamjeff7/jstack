@@ -3,9 +3,10 @@
  * Call when: a project still has root SPEC.md (or old spec.md)/EVIDENCE.md/proof/ plus flat .jstack state.
  * Do not call: on an already task-based project, nothing to move.
  * Usage: node scripts/migrate.mjs <projectDir> [--name <slug>] [--apply] [--force] [--deliverables]
- * Reads root SPEC.md, EVIDENCE.md, proof/, .jstack/{RESEARCH,PLAN,PROGRESS}.md.
- * Writes only with --apply: moves them under .jstack/tasks/<id>/, renaming the spec to SPEC.md.
- * Output: JSON { ok, applied, task, moves[] } on stdout. Exit 0 ok, 1 fail, 2 usage.
+ * Reads root SPEC.md, EVIDENCE.md, proof/, .jstack/RESEARCH.md, and folds
+ * .jstack/PLAN.md plus .jstack/PROGRESS.md into the merged TASK.md.
+ * Writes only with --apply: moves files under .jstack/tasks/<id>/ and deletes
+ * the folded plan and progress sources. Output: JSON { ok, applied, task, moves[], merges[] }.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,16 +25,18 @@ try {
   const apply = flags.has('apply');
 
   const specPath = findLegacySpec(project);
-  const candidates = [
-    ['.jstack/RESEARCH.md', path.join(project, '.jstack', 'RESEARCH.md')],
+  const folds = [
     ['.jstack/PLAN.md', path.join(project, '.jstack', 'PLAN.md')],
     ['.jstack/PROGRESS.md', path.join(project, '.jstack', 'PROGRESS.md')],
+  ].filter(([, p]) => fs.existsSync(p)).map(([label, from]) => ({ label, from }));
+  const candidates = [
+    ['.jstack/RESEARCH.md', path.join(project, '.jstack', 'RESEARCH.md')],
     ...(specPath ? [['SPEC.md', specPath]] : []),
     ['EVIDENCE.md', path.join(project, 'EVIDENCE.md')],
     ['proof/', path.join(project, 'proof')],
   ].filter(([, p]) => fs.existsSync(p));
 
-  if (candidates.length === 0) throw new TaskError('nothing to migrate: no legacy spec, evidence, proof or flat .jstack state found', 'empty');
+  if (candidates.length === 0 && folds.length === 0) throw new TaskError('nothing to migrate: no legacy spec, evidence, proof or flat .jstack state found', 'empty');
 
   let base = opts.name ? normalizeId(opts.name) : null;
   const specText = specPath ? fs.readFileSync(specPath, 'utf8') : '';
@@ -58,6 +61,7 @@ try {
     console.log(JSON.stringify({
       ok: true, applied: false, task: id,
       moves: moves.map((m) => ({ from: relTo(project, m.from), to: relTo(project, m.to) })),
+      merges: folds.map((f) => f.label),
       explainer: { auto: obviousExplainers.map((x) => x.label), candidates: explainerCandidates.map((x) => x.label) },
       deliverables: flags.has('deliverables') ? ['D1'] : [],
       next: { command: `jstack migrate ${project} --name ${id} --apply${flags.has('deliverables') ? ' --deliverables' : ''}`, reason: 'dry run; add --apply to move files', safe: false },
@@ -94,10 +98,32 @@ try {
       });
     }
   }
+  if (folds.length) {
+    const taskFile = path.join(stateDir, 'TASK.md');
+    if (!fs.existsSync(taskFile)) {
+      fs.writeFileSync(taskFile, [
+        `# TASK ${id}`, '',
+        `- Id: ${id}`,
+        '- Mode: main',
+        '- Isolation: main',
+        '- Status: active',
+        '- Workdir: .',
+        '- Proof: proof',
+        `- Created: ${new Date().toISOString().slice(0, 10)}`, '',
+        '## Intent', '', 'Migrated legacy project.', '',
+      ].join('\n'));
+    }
+    for (const f of folds) {
+      const body = fs.readFileSync(f.from, 'utf8').replace(/^#\s+[^\r\n]*\r?\n?/, '');
+      fs.appendFileSync(taskFile, `\n${body.replace(/\s*$/, '')}\n`);
+      fs.unlinkSync(f.from);
+    }
+  }
   upsertStatusRow(project, { id, mode: 'main', state: 'active', workdir: '.', next: 'read STATUS.md and continue' });
   console.log(JSON.stringify({
     ok: true, applied: true, task: id,
     moves: moves.map((m) => ({ from: relTo(project, m.from), to: relTo(project, m.to) })),
+    merges: folds.map((f) => f.label),
     explainer: { promoted: promotedExplainers, candidates: explainerCandidates.map((x) => x.label) },
     next: { command: `jstack gate ${project} --task ${id}`, reason: 'migrated; verify the gate', safe: true },
   }, null, 2));

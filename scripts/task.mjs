@@ -8,7 +8,7 @@
  *   show:    [--task <id>]
  *   env:     [--task <id>] [--shell pwsh|bash]
  *   rename:  [--task <id>] --name <slug>
- *   template: <research|plan|progress|evidence|spec|task|decisions|status|glossary|metrics> [--task <id>] [--force]
+ *   template: <research|evidence|spec|task|decisions|status|glossary|metrics> [--task <id>] [--force]
  *   set:     [--task <id>] [--state <state>] [--next "<text>"]
  *   close:   [--task <id>] [--merge|--abandon] [--reason "<text>"] [--force]
  * Reads and writes <project>/.jstack/tasks/<id>/ plus STATUS.md, DECISIONS.md and archive.
@@ -172,8 +172,6 @@ try {
         };
         writeTemplate('task', path.join(stateDir, 'TASK.md'), vars);
         writeTemplate('research', path.join(stateDir, 'RESEARCH.md'));
-        writeTemplate('plan', path.join(stateDir, 'PLAN.md'));
-        writeTemplate('progress', path.join(stateDir, 'PROGRESS.md'));
         writeTemplate('evidence', path.join(stateDir, 'EVIDENCE.md'));
         if (mode === 'side') writeExplainersManifest(project, stateDir);
         if (isolation === 'worktree') {
@@ -261,8 +259,6 @@ try {
     const name = opts.template || (pos.length > 1 ? pos[1] : null);
     const map = {
       research: [path.join(t.stateDir, 'RESEARCH.md'), 'research'],
-      plan: [path.join(t.stateDir, 'PLAN.md'), 'plan'],
-      progress: [path.join(t.stateDir, 'PROGRESS.md'), 'progress'],
       evidence: [t.evidencePath, 'evidence'],
       spec: [t.specPath, 'spec'],
       task: [t.taskFile, 'task'],

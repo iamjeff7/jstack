@@ -30,6 +30,33 @@ test('migrate --deliverables synthesizes the section without touching existing s
   assert.equal(fs.existsSync(path.join(project, '.jstack', 'tasks', out.json.task, 'SPEC.md')), true);
 });
 
+test('migrate folds legacy PLAN and PROGRESS into TASK.md', () => {
+  const project = legacyProject();
+  write(path.join(project, '.jstack', 'PLAN.md'), [
+    '# PLAN', '', '## Tasks', '', '### legacy slice', '',
+    '- Done: legacy passes.', '',
+  ].join('\n'));
+  write(path.join(project, '.jstack', 'PROGRESS.md'), [
+    '# PROGRESS', '', '## 2026-01-01 legacy cycle', '',
+    '- DONE: legacy work.', '',
+  ].join('\n'));
+
+  const dry = run(['migrate', project, '--name', 'fold-demo']);
+  assert.equal(dry.code, 0, dry.stdout);
+  assert.deepEqual(dry.json.merges, ['.jstack/PLAN.md', '.jstack/PROGRESS.md']);
+
+  const out = run(['migrate', project, '--name', 'fold-demo', '--apply', '--deliverables']);
+  assert.equal(out.code, 0, out.stdout);
+  const dir = path.join(project, '.jstack', 'tasks', out.json.task);
+  assert.equal(fs.existsSync(path.join(dir, 'PLAN.md')), false);
+  assert.equal(fs.existsSync(path.join(dir, 'PROGRESS.md')), false);
+  const text = fs.readFileSync(path.join(dir, 'TASK.md'), 'utf8');
+  assert.match(text, /## Tasks/);
+  assert.match(text, /### legacy slice/);
+  assert.match(text, /## 2026-01-01 legacy cycle/);
+  assert.match(text, /## Deliverables/);
+});
+
 test('migrate without --deliverables keeps the old output shape', () => {
   const project = legacyProject();
   const out = run(['migrate', project, '--name', 'plain-demo', '--apply']);

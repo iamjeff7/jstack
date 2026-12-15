@@ -6,7 +6,7 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `SPEC.md must cite research` → add `Based on RESEARCH.md <sha>` line to SPEC.md, sha from `jstack sha`.
 - `SPEC.md omits:` → SPEC.md lacks a required heading, see evals/fixtures/issuebench/SPEC.md shape.
 - `missing DECISIONS.md` → core/decisions-template.md, then write the file.
-- `missing PLAN.md` → core/plan-template.md, then write the file.
+- `TASK.md omits: ## Tasks` → core/task-template.md, then add the `## Tasks` section with `Done` and `Check` lines.
 - `multiple active tasks` → `jstack task list <dir>`, then add `--task <id>` to the command.
 - `owns overlap` or `declares no Owns` → set non-overlapping `Owns:` globs in each TASK.md, or run one in a `--side` worktree.
 - `task worktree has uncommitted changes` → commit in the worktree, or pass `--force` when abandoning.
@@ -14,7 +14,7 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `component <name> missing locked descriptors` → add every listed ID to that component `DESIGN.md` `## Locked`, then rerun `jstack prototype next`.
 - `missing component dir` → run `jstack prototype next <projectDir> --task <id> --component <name>` before `jstack prototype select --prototype <name>`.
 - `nothing selected` → pass `--explainer <path>` for each candidate in the `jstack explainer promote` dry run.
-- `plan-task-missing-done` → give the named PLAN.md task a Done line with testable criteria plus Proof, then rerun.
+- `plan-task-missing-done` → give the named TASK.md task a Done line with testable criteria plus a Check line, then rerun.
 - `step-zero-state-missing` → SKILL.md Step 0, create the named file from its core/ template, then rerun.
 - `needs Approval: yes` → list relative paths, ask the human to read and affirm, then write the Approval block from `jstack sha` output.
 - `Approval omits` → run `node scripts/jstack.mjs sha <projectDir>`, write the missing hash lines into Approval after the human's yes.

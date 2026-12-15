@@ -25,7 +25,7 @@ SPEC research approved before spec locks. BUILD boot plus type plus lint plus un
 
 ## State files
 
-Per task in `<project>/.jstack/tasks/<id>/`: TASK.md (including `## Deliverables`), RESEARCH.md (gate input), PLAN.md (SPEC task map), PROGRESS.md (active cycle), SPEC.md, EVIDENCE.md, proof/, subtasks/<D.n>/ (closed cycle archives), staged explainers/, prototypes/<component>/DESIGN.md with numbered generation dirs. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
+Per task in `<project>/.jstack/tasks/<id>/`: TASK.md (identity, `## Deliverables` with D1 / D1.1 / D1.1.1, `## Tasks` map, `## Progress` cycles, append-only), RESEARCH.md (gate input), SPEC.md, EVIDENCE.md, proof/, subtasks/<D.n>/ (closed cycle archives), staged explainers/, prototypes/<component>/DESIGN.md with numbered generation dirs. PLAN.md and PROGRESS.md are merged into TASK.md; `jstack migrate` folds legacy copies. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
 Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>"`), never asked of the human. Legacy flat projects resolve as task `legacy`; run `jstack migrate <dir> --apply`. Every command prints a `next:` suggestion; relay it.
 
 ## Docs map

@@ -31,7 +31,7 @@ const COMMANDS = {
   prototype: { script: 'prototype.mjs', use: 'jstack prototype <next|select> <projectDir> --task <id> [--component|--prototype <name>]', mutates: 'next writes task prototypes/<component>/DESIGN.md; select writes nothing' },
   explainer: { script: 'explainer.mjs', use: 'jstack explainer promote <projectDir> [--task <id>] [--explainer <path> ...] [--apply] [--force]', mutates: 'writes .jstack/explainers/ only with --apply' },
   task: { script: 'task.mjs', use: 'jstack task <start|list|show|env|rename|template|set|close> [projectDir] [flags]', mutates: 'writes .jstack state plus worktrees' },
-  subtask: { script: 'subtask.mjs', use: 'jstack subtask <start|show|close> <projectDir> --task <id> --deliverable <D> [--from-prompt "<ask>"]', mutates: 'writes TASK/PROGRESS/EVIDENCE plus subtasks/ archive' },
+  subtask: { script: 'subtask.mjs', use: 'jstack subtask <start|show|close> <projectDir> --task <id> --deliverable <D> [--unit <D.n>] [--from-prompt "<ask>"]', mutates: 'writes TASK.md plus EVIDENCE.md and subtasks/ archive' },
   metrics: { script: 'metrics-lint.mjs', use: 'jstack metrics <projectDir>', mutates: false },
   tasklint: { script: 'task-lint.mjs', use: 'jstack tasklint <projectDir>', mutates: false },
   migrate: { script: 'migrate.mjs', use: 'jstack migrate <projectDir> [--name <slug>] [--apply] [--force]', mutates: 'moves legacy state into .jstack/tasks/ with --apply' },

@@ -150,7 +150,7 @@ export function suggestNext({ project, argv = [], command = null, result = null 
   // State-based default, no command history.
   const missing = [
     ['task', t.taskFile], ['status', t.statusPath], ['decisions', t.decisionsPath],
-    ['research', t.researchPath], ['plan', t.planPath], ['evidence', t.evidencePath],
+    ['research', t.researchPath], ['evidence', t.evidencePath],
   ].filter(([, p]) => !exists(p));
   if (missing.length) {
     const name = missing[0][0];
