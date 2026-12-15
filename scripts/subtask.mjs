@@ -2,21 +2,23 @@
 /* Sub-task lifecycle. One bounded work cycle toward exactly one deliverable.
  * Call when: a deliverable needs a scoped cycle (start), status (show), or proof-backed close.
  * Do not call: to create a second task; sub-task state lives in the same task directory.
- * Usage: node scripts/subtask.mjs <start|show|close> <projectDir> --task <id> --deliverable <D> [--from-prompt "<ask>"] [--subtask <D.n>]
+ * Usage: node scripts/subtask.mjs <start|show|close|add-deliverable> <projectDir> --task <id> --deliverable <D> [--from-prompt "<ask>"] [--subtask <D.n>]
  *   start:  --deliverable <D> --from-prompt "<ask>" [--unit <D.n>] [--name <slug>] [--spec <pointer>]
  *   show:   [--deliverable <D>] [--subtask <D.n>] [--unit <D.n.n>]
  *   close:  --deliverable <D> [--subtask <D.n>] [--unit <D.n.n>] [--reason "<text>"]
+ *   add-deliverable: --deliverable <D> --from-prompt "<explicit human request>"  (the only legal way to add a deliverable)
  * Reads/writes TASK.md (plan, deliverables and cycles), EVIDENCE.md, proof/results.json and subtasks/ under the task dir.
  * Output: JSON { ok, ... } on stdout. Exit 0 ok, 1 fail, 2 usage.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  parseArgs, printError, relTo, resolveTask, slugify, TaskError,
+  appendDecision, parseArgs, printError, relTo, resolveTask, slugify, TaskError,
 } from './lib/task.mjs';
 import {
   addDeliverable, addSubtask, addUnit, ensureDeliverablesSection, findDeliverable, findSubtask,
-  findUnit, nextSubtaskId, nextUnitId, readDeliverables, setDeliverableStatus, summary,
+  findUnit, nextSubtaskId, nextUnitId, readDeliverables, setAuthorizedDeliverables,
+  setDeliverableStatus, summary,
 } from './lib/deliverables.mjs';
 import { lintEvidenceUiProof, lintProofVisuals, readUiProofEscape } from './lib/ui-proof.mjs';
 
@@ -24,7 +26,7 @@ const VALUE_FLAGS = ['project', 'task', 'deliverable', 'from-prompt', 'name', 's
 const argv = process.argv.slice(2);
 const sub = argv[0];
 const rest = argv.slice(1);
-const KNOWN = ['start', 'show', 'close'];
+const KNOWN = ['start', 'show', 'close', 'add-deliverable'];
 if (!KNOWN.includes(sub)) {
   console.error(`usage: node scripts/subtask.mjs <${KNOWN.join('|')}> [projectDir] --task <id> --deliverable <D> [--unit <D.n>] [--from-prompt "<ask>"]`);
   process.exit(2);
@@ -152,6 +154,33 @@ try {
   const t = resolveTask(project, rest);
   const deliverableId = opts.deliverable ? String(opts.deliverable).toUpperCase() : null;
   const specName = path.basename(t.specPath);
+
+  if (sub === 'add-deliverable') {
+    if (!deliverableId) throw new TaskError('add-deliverable needs --deliverable <D>', 'args');
+    const id = deliverableId.toUpperCase();
+    if (!/^D\d+[A-Z]?$/.test(id)) throw new TaskError(`invalid deliverable id: ${id} (want D<n> or D<n><letter>)`, 'args');
+    const prompt = oneLine(opts['from-prompt'] || '');
+    if (!prompt) throw new TaskError('add-deliverable needs --from-prompt "<explicit human request>"', 'args');
+    let before = readDeliverables(t.taskFile);
+    const exists = findDeliverable(before, id);
+    if (!before.present) {
+      ensureDeliverablesSection(t.taskFile, { id: 'D1', outcome: 'task outcome', spec: specName });
+      before = readDeliverables(t.taskFile);
+    }
+    // An already-present deliverable is adopted, not duplicated: say so in the
+    // --from-prompt when the human explicitly authorizes work that exists.
+    if (!exists) addDeliverable(t.taskFile, { id, outcome: prompt, spec: specName });
+    const after = readDeliverables(t.taskFile);
+    const authorized = [...new Set([...(after.authorized || []), id])];
+    setAuthorizedDeliverables(t.taskFile, authorized);
+    appendDecision(project, `[${t.id}] deliverable ${id} ${exists ? 'adopted' : 'added'} after explicit human request: ${prompt}`);
+    console.log(JSON.stringify({
+      ok: true, task: t.id, deliverable: id, adopted: !!exists, authorized,
+      state: summary(readDeliverables(t.taskFile)),
+      next: { command: `jstack subtask start ${project} --task ${t.id} --deliverable ${id} --from-prompt "<ask>"`, reason: 'deliverable authorized; open its first bounded cycle', safe: false },
+    }, null, 2));
+    process.exit(0);
+  }
 
   if (sub === 'start') {
     if (!deliverableId) throw new TaskError('subtask start needs --deliverable <D>', 'args');

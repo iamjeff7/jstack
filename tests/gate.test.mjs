@@ -103,6 +103,28 @@ test('gate rejects proof that names an unknown deliverable', () => {
   assert.match(JSON.stringify(out.json), /proof names unknown deliverable: D9/);
 });
 
+test('gate rejects template field drift in the Deliverables section', () => {
+  const project = tempDir();
+  makeGreenProject(project, { deliverables: 'D1' });
+  const file = taskFile(project);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
+    .replace('Status: OPEN', 'Status: DONE')
+    .replace('Spec: SPEC.md', 'Spec: SPEC.md\nWhy DONE: extra field'));
+  const out = run(['gate', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /unexpected field in Deliverables/);
+});
+
+test('gate rejects a deliverable added without explicit authorization', () => {
+  const project = tempDir();
+  makeGreenProject(project, { deliverables: 'D1' });
+  const file = taskFile(project);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
+    .replace('Status: OPEN', 'Status: DONE')
+    .replace('## Notes', '### D2a: extra outcome\nStatus: DONE\nSpec: SPEC.md\n\n## Notes'));
+  const out = run(['gate', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /deliverable D2A is not authorized/);
+});
+
 test('gate accepts an evidence-only UI lane with measured fields', () => {
   const project = tempDir();
   makeGreenProject(project, { deliverables: null });

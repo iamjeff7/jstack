@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   addUnit, findUnit, knownIds, nextUnitId, parseDeliverables,
-  setDeliverableStatus, summary, validateDeliverables,
+  setAuthorizedDeliverables, setDeliverableStatus, summary, validateDeliverables,
 } from '../scripts/lib/deliverables.mjs';
 import { tempDir, write } from './helpers.mjs';
 
@@ -49,6 +49,33 @@ test('parseDeliverables reads a third-level unit under its sub-task', () => {
     spec: 'SPEC.md#problem', subtask: 'D1.1', deliverable: 'D1',
   });
   assert.equal(parsed.deliverables[0].subtasks[1].units.length, 0);
+});
+
+test('parseDeliverables reads the authorized allowlist from TASK metadata', () => {
+  const text = '# TASK demo\n- Authorized deliverables: D1, D2a\n\n' + TREE;
+  const parsed = parseDeliverables(text);
+  assert.deepEqual(parsed.authorized, ['D1', 'D2A']);
+  assert.deepEqual(parseDeliverables(TREE).authorized, ['D1']);
+});
+
+test('validateDeliverables refuses template field drift in the Deliverables section', () => {
+  const parsed = parseDeliverables(TREE.replace('Spec: SPEC.md#problem\n\n#### D1.1', 'Spec: SPEC.md#problem\nWhy DONE: it is done\n\n#### D1.1'));
+  const errors = validateDeliverables(parsed);
+  assert.ok(errors.some((e) => /unexpected field in Deliverables: "Why DONE:"/.test(e)), errors.join('; '));
+});
+
+test('validateDeliverables refuses a deliverable outside the authorized allowlist', () => {
+  const text = '# TASK demo\n- Authorized deliverables: D1\n\n' + TREE.replace('### D1: top outcome', '### D2a: extra outcome\nStatus: OPEN\nSpec: SPEC.md\n\n### D1: top outcome');
+  const parsed = parseDeliverables(text);
+  const errors = validateDeliverables(parsed);
+  assert.ok(errors.some((e) => /deliverable D2A is not authorized/.test(e)), errors.join('; '));
+});
+
+test('setAuthorizedDeliverables writes the metadata allowlist', () => {
+  const file = taskFile();
+  assert.equal(setAuthorizedDeliverables(file, ['D1', 'D2a']), undefined);
+  assert.match(readFile(file), /- Authorized deliverables: D1, D2A/);
+  assert.deepEqual(parseDeliverables(readFile(file)).authorized, ['D1', 'D2A']);
 });
 
 test('knownIds includes deliverables, sub-tasks and units', () => {
