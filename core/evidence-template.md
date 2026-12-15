@@ -35,7 +35,7 @@ Per viewport, numbers from `asserts.responsive` in proof/results.json. A screens
   `- Before: ![before](proof/shots/1440/02_dialog-before.png)`
   `- After: ![after](proof/shots/1440/03_dialog-after.png)`
   `- Proves: the footer no longer overlaps the save button`
-- Opt out only for a non-visual change with `visual-gate: not-applicable` plus `visual-gate-reason` in spec.md.
+- Opt out only for a non-visual change with `visual-gate: not-applicable` plus `visual-gate-reason` in SPEC.md.
 
 ## Deliverable index
 

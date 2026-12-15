@@ -92,7 +92,7 @@ test('subtask close accepts a valid evidence-only UI lane and rejects missing fi
   makeTask(project, { deliverables: 'D1' });
   const started = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'one step']);
   assert.equal(started.code, 0, started.stdout);
-  write(path.join(project, '.jstack', 'tasks', 'demo', 'spec.md'), 'ui-proof: evidence-only\nui-proof-reason: login wall blocks the script\n');
+  write(path.join(project, '.jstack', 'tasks', 'demo', 'SPEC.md'), 'ui-proof: evidence-only\nui-proof-reason: login wall blocks the script\n');
   const evFile = path.join(project, '.jstack', 'tasks', 'demo', 'EVIDENCE.md');
   fs.appendFileSync(evFile, '\n- Viewport: 1440, 768, 390\n- Measured asserts: overflow true at all 3\n- Console status: clean\n');
   checkCycle(project, 'D1.1');

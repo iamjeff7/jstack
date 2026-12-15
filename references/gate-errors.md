@@ -3,8 +3,8 @@
 Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 
 - `missing RESEARCH.md` → core/research-template.md, then write the file (or `jstack task template <dir> --template research`).
-- `spec.md must cite research` → add `Based on RESEARCH.md <sha>` line to spec.md, sha from `jstack sha`.
-- `spec.md omits:` → spec.md lacks a required heading, see evals/fixtures/issuebench/spec.md shape.
+- `SPEC.md must cite research` → add `Based on RESEARCH.md <sha>` line to SPEC.md, sha from `jstack sha`.
+- `SPEC.md omits:` → SPEC.md lacks a required heading, see evals/fixtures/issuebench/SPEC.md shape.
 - `missing DECISIONS.md` → core/decisions-template.md, then write the file.
 - `missing PLAN.md` → core/plan-template.md, then write the file.
 - `multiple active tasks` → `jstack task list <dir>`, then add `--task <id>` to the command.
@@ -18,9 +18,9 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `step-zero-state-missing` → SKILL.md Step 0, create the named file from its core/ template, then rerun.
 - `needs Approval: yes` → list relative paths, ask the human to read and affirm, then write the Approval block from `jstack sha` output.
 - `Approval omits` → run `node scripts/jstack.mjs sha <projectDir>`, write the missing hash lines into Approval after the human's yes.
-- `hash stale` → file changed after approval. Re-run sha, get a fresh yes, re-approve, record in DECISIONS.md.
+- `hash stale` → file changed after approval. Get a fresh human yes, re-run sha. SPEC amendments need only the yes; research or decision changes record in DECISIONS.md.
 - `needs By` → Approval lacks a signer. Write `By: <human name>` after the human's yes.
-- `yes-eval needs --eval flag` → eval Approval used without flag. Rerun `gate0 <dir> --eval` under evals/.
+- `yes-eval needs --eval flag` → eval Approval used without flag. Rerun `spec <dir> --eval` under evals/.
 - `needs Approval: yes-eval` → --eval run with human Approval. Switch to yes-eval signed by eval-harness.
 - `By: must be eval-harness` → --eval run claimed a human name. Harness must sign as itself, never as you.
 - `needs Delegated-by` → --eval Approval lacks delegating human. Add the Delegated-by line.
@@ -31,7 +31,7 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `section empty` → heading with no content. Write the section or cut the scope.
 - `spec research hash differs` → spec cites a different RESEARCH than the file. Re-run sha, fix the cite line.
 - `missing results.json` → run the proof script first, then proof lint. Login wall: use the evidence-only lane (`ui-proof: evidence-only` plus reason, then Viewport, Measured asserts, Console status, Commit under test in EVIDENCE.md), see design/ui-proof.md A1.
-- `ui-proof: evidence-only needs ui-proof-reason` → add the reason to spec.md, or switch to scripted proof.
+- `ui-proof: evidence-only needs ui-proof-reason` → add the reason to SPEC.md, or switch to scripted proof.
 - `EVIDENCE.md needs "- Viewport:` or `Measured asserts` or `Console status` or `Commit under test` → fill all four evidence-only lane fields with numbers and a real SHA.
 - `missing file:` or `gap in` → proof shots incomplete, see design/ui-proof.md layout rules.
 - `EVIDENCE.md omits` → add the listed shot to EVIDENCE.md tables.
@@ -41,7 +41,7 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `visualGate before/after must be consecutive shots` → rename the pair to `NN_...` then the next `NN`, in the same viewport folder.
 - `PNG width ... != working width` → capture the pair at the working width, not a different viewport or a scaled mockup.
 - `EVIDENCE.md needs a "## Visual gate" section` → add Working width, State, Strategy, Before image embed, After image embed, Proves.
-- `visual-gate: not-applicable needs visual-gate-reason` → add the reason to spec.md, or provide the visual gate.
+- `visual-gate: not-applicable needs visual-gate-reason` → add the reason to SPEC.md, or provide the visual gate.
 - `missing asserts.responsive` → measure every viewport under `asserts.responsive` in proof/results.json: document overflow, dialog overflow, every in-scope control, and the worst control. See design/ui-proof.md A4.
 - `asserts.responsive[390] ... clips by Npx at the left|right|top|bottom edge` → that control leaves its nearest clipping ancestor or its scroll box exceeds its client box. Fix the geometry (container width, child width, flex alignment), not the label text, then re-measure the same boxes and rerun.
 - `asserts.overflow[390] claims true but responsive proof measures` → the boolean hides an inner-control clip. Fix the boxes, or correct the boolean only after the boxes pass.
@@ -50,7 +50,7 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `onlyInContract` or `onlyInCode` → playbooks/contract-diff.md, fix routes both ways.
 - messy vague lock -> playbooks/slice-loop.md section 11.
 - messy contradiction delta -> playbooks/messy-validation.md Templates.
-- authz over-permissive (auditor fix vs view) -> slice-loop s12, fix before G0, breaks at G5 otherwise.
+- authz over-permissive (auditor fix vs view) -> slice-loop s12, fix before SPEC, breaks at SECURE otherwise.
 - non-goal flip without tradeoff -> slice-loop s12 override bar, re-estimate required.
 - reversal without chaos keywords still triggers chaos checks (first said / going with / instead count).
 - bare bounded without digits fails: add units plus min/max on the same line.

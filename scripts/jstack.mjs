@@ -21,7 +21,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(dir, '..');
 const COMMANDS = {
   gate: { script: 'gate.mjs', use: 'jstack gate <projectDir> [--task <id>]', mutates: false },
-  gate0: { script: 'gate-g0.mjs', use: 'jstack gate0 <projectDir> [--task <id>]', mutates: false },
+  spec: { script: 'gate-spec.mjs', use: 'jstack spec <projectDir> [--task <id>]', mutates: false },
   proof: { script: 'proof-lint.mjs', use: 'jstack proof <projectDir> [--task <id>]', mutates: false },
   contract: { script: 'contract-diff.mjs', use: 'jstack contract --contract <f> --src <d> [--out <f>]', mutates: false },
   mine: { script: 'failure-mine.mjs', use: 'jstack mine <projectDir> [--task <id>]', mutates: false },
@@ -41,7 +41,9 @@ const COMMANDS = {
   docs: { script: 'docs-sync.mjs', use: 'jstack docs [--check]', mutates: 'writes TECHNIQUES.md unless --check' },
 };
 
-const [cmd, ...rest] = process.argv.slice(2);
+const [rawCmd, ...rest] = process.argv.slice(2);
+const ALIASES = { gate0: 'spec' };
+const cmd = ALIASES[rawCmd] || rawCmd;
 
 if (!cmd) {
   const project = projectFrom(rest);
@@ -52,7 +54,7 @@ if (!cmd) {
 }
 
 if (cmd === 'help' || !COMMANDS[cmd]) {
-  console.error('usage: node scripts/jstack.mjs <gate|gate0|proof|contract|lane|prototype|explainer|mine|curate|eval|task|subtask|metrics|tasklint|migrate|next|sha|models|docs> [args...]');
+  console.error('usage: node scripts/jstack.mjs <gate|spec|proof|contract|lane|prototype|explainer|mine|curate|eval|task|subtask|metrics|tasklint|migrate|next|sha|models|docs> [args...]');
   for (const v of Object.values(COMMANDS)) console.error(`  ${v.use}  (mutates: ${v.mutates})`);
   process.exit(cmd === 'help' ? 0 : 2);
 }
@@ -76,6 +78,9 @@ if (cmd === 'sha') {
   for (const [k, p] of Object.entries(files)) paths[k] = path.relative(t.project, p).split(path.sep).join('/') || '.';
   const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
   const fileHash = (k, p) => (fs.existsSync(p) ? hashText(k === 'RESEARCH' ? stripBinds(fs.readFileSync(p, 'utf8')) : fs.readFileSync(p)) : null);
+  const researchBefore = fs.existsSync(t.researchPath) ? fs.readFileSync(t.researchPath, 'utf8') : '';
+  const approvedNow = /^Approved:\s*yes(-eval)?\s*$/m.test(researchBefore);
+  const approvedSpecBefore = (researchBefore.match(/^SPEC:\s*([0-9a-f]{6,})\.?\s*$/im) || [])[1] || null;
   let syncInfo = null;
   if (sync) {
     if (!fs.existsSync(t.researchPath) || !fs.existsSync(t.specPath)) {
@@ -126,6 +131,10 @@ if (cmd === 'sha') {
   }
   const hashes = {};
   for (const [k, p] of Object.entries(files)) hashes[k] = fileHash(k, p);
+  const warnings = [];
+  if (approvedNow && approvedSpecBefore && !/^0+$/.test(approvedSpecBefore) && hashes.SPEC && approvedSpecBefore.toLowerCase() !== hashes.SPEC.toLowerCase()) {
+    warnings.push('SPEC.md or its research bind changed since approval; get explicit human yes in chat before amending, then re-run sha --sync');
+  }
   const okSha = Object.values(hashes).every(Boolean);
   const citesOut = {};
   const unresolvedCites = [];
@@ -139,7 +148,8 @@ if (cmd === 'sha') {
     }
   }
   const approval = Object.entries(hashes).filter(([, h]) => h).map(([k, h]) => `${k}: ${h}`).concat(Object.entries(citesOut).map(([c, h]) => `CITE ${c} ${h}`));
-  console.log(JSON.stringify({ ok: okSha, command: 'sha', args: rest, ms: Date.now() - t0, result: { task: t.id, files: hashes, paths, cites: citesOut, unresolvedCites, approval, ...(syncInfo ? { sync: syncInfo } : {}) } }, null, 2));
+  console.log(JSON.stringify({ ok: okSha, command: 'sha', args: rest, ms: Date.now() - t0, result: { task: t.id, files: hashes, paths, cites: citesOut, unresolvedCites, approval, warnings, ...(syncInfo ? { sync: syncInfo } : {}) } }, null, 2));
+  if (warnings.length) for (const w of warnings) console.error(`warning: ${w}`);
   console.error(`jstack sha: ${okSha ? 'ok' : 'FAIL'} in ${Date.now() - t0}ms`);
   process.exit(okSha ? 0 : 1);
 }

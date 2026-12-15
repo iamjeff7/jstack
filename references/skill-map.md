@@ -10,7 +10,7 @@ Vendor-official skills are free to use. Community skills require reading SKILL.m
 
 | Phase | Skill | Install source |
 | --- | --- | --- |
-| G0 grill | grilling (frontier rounds), domain-modeling (terms inline), stolen concepts not dependencies | built-in |
+| SPEC grill | grilling (frontier rounds), domain-modeling (terms inline), stolen concepts not dependencies | built-in |
 | UI build | frontend-ui-engineering, vercel-react-best-practices, web-design-guidelines | built-in |
 | UI states polish | better-accessibility | built-in |
 | Motion, only if animating | better-motion | built-in |

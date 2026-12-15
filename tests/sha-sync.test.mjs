@@ -22,7 +22,7 @@ function projectWithHashes() {
     'DECISIONS: 333333333333',
     '',
   ].join('\n'));
-  write(path.join(dir, 'spec.md'), [
+  write(path.join(dir, 'SPEC.md'), [
     '# Spec', '',
     '## Problem', '', 'Demo problem.', '',
     '## Users', '', '- Developer.', '',
@@ -45,7 +45,7 @@ test('sha --sync rewrites bind lines and the spec research hash until stable, pr
   assert.match(research, /^Date: 2026-01-01$/m);
   assert.match(research, /^By: Human Name$/m);
   const researchHash = hash(stripBinds(research));
-  const spec = fs.readFileSync(path.join(dir, 'spec.md'), 'utf8');
+  const spec = fs.readFileSync(path.join(dir, 'SPEC.md'), 'utf8');
   const specHash = hash(spec);
   const decisionsHash = hash(fs.readFileSync(path.join(project, '.jstack', 'DECISIONS.md')));
   assert.match(research, new RegExp(`^RESEARCH: ${researchHash}$`, 'm'));
@@ -56,7 +56,7 @@ test('sha --sync rewrites bind lines and the spec research hash until stable, pr
   const second = run(['sha', project, '--task', 'demo', '--sync']);
   assert.equal(second.code, 0, second.stdout);
   assert.equal(fs.readFileSync(path.join(dir, 'RESEARCH.md'), 'utf8'), research);
-  assert.equal(fs.readFileSync(path.join(dir, 'spec.md'), 'utf8'), spec);
+  assert.equal(fs.readFileSync(path.join(dir, 'SPEC.md'), 'utf8'), spec);
 });
 
 test('sha without --sync keeps today behavior and rewrites nothing', () => {
@@ -64,4 +64,14 @@ test('sha without --sync keeps today behavior and rewrites nothing', () => {
   const before = fs.readFileSync(path.join(dir, 'RESEARCH.md'), 'utf8');
   run(['sha', project, '--task', 'demo']);
   assert.equal(fs.readFileSync(path.join(dir, 'RESEARCH.md'), 'utf8'), before);
+});
+
+test('sha warns when SPEC changed after approval, without recording an amendment', () => {
+  const { project, dir } = projectWithHashes();
+  const out = run(['sha', project, '--task', 'demo']);
+  assert.equal(out.code, 0, out.stdout);
+  assert.ok(Array.isArray(out.json.warnings));
+  assert.match(out.json.warnings.join('\n'), /SPEC.md or its research bind changed since approval/);
+  const specBefore = fs.readFileSync(path.join(dir, 'SPEC.md'), 'utf8');
+  assert.equal(fs.readFileSync(path.join(dir, 'SPEC.md'), 'utf8'), specBefore);
 });

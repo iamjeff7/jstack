@@ -22,12 +22,12 @@ Acceptance units. One deliverable per outcome: D1, D2a. A sub-task is one bounde
 
 ### D1: <intent>
 Status: OPEN
-Spec: spec.md
+Spec: SPEC.md
 
 <!-- Sub-tasks nest under their deliverable with the same fields:
 #### D1.1: one-line outcome
 Status: OPEN
-Spec: spec.md#section
+Spec: SPEC.md#section
 -->
 
 ## Notes

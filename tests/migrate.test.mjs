@@ -26,6 +26,8 @@ test('migrate --deliverables synthesizes the section without touching existing s
   assert.match(text, /## Deliverables/);
   assert.match(text, /### D1: Legacy demo spec/);
   assert.match(text, /Status: OPEN/);
+  assert.equal(fs.existsSync(path.join(project, 'spec.md')), false);
+  assert.equal(fs.existsSync(path.join(project, '.jstack', 'tasks', out.json.task, 'SPEC.md')), true);
 });
 
 test('migrate without --deliverables keeps the old output shape', () => {

@@ -13,19 +13,19 @@ All checks run through one dispatcher. Prefer it over calling scripts directly.
 - `node scripts/jstack.mjs sha <projectDir> [--sync]` — print bound hashes; `--sync` rewrites the bind lines and spec research hash in dependency order.
 - `node --test tests` — unit tests for the framework scripts.
 - `node scripts/jstack.mjs next [--run]` — the one next command; `--run` executes only read-only steps.
-- `node scripts/jstack.mjs eval <projectDir> --loops <N> | --until <time> [--apply]` — loop G0-G3 plus mine plus curate until count or deadline. See playbooks/eval-loop.md.
-- `node scripts/jstack.mjs gate0 <projectDir>` — G0 only: research plus spec.
+- `node scripts/jstack.mjs eval <projectDir> --loops <N> | --until <time> [--apply]` — loop SPEC-BUILD-PROOF-DONE plus mine plus curate until count or deadline. See playbooks/eval-loop.md.
+- `node scripts/jstack.mjs spec <projectDir>` — SPEC only: research plus spec.
 - `node scripts/jstack.mjs proof <projectDir>` — proof lint, needs proof/results.json.
 - `node scripts/jstack.mjs contract --contract <f> --src <d>` — exact contract diff.
 - `node scripts/jstack.mjs docs [--check]` — regenerate or verify TECHNIQUES.md.
 
 ## Gates
 
-G0-SPEC research approved before spec locks. G1-BUILD boot plus type plus lint plus unit. G2-PROOF journeys plus contract plus shots. G3-DONE evidence plus risks. See core/README.md.
+SPEC research approved before spec locks. BUILD boot plus type plus lint plus unit. PROOF journeys plus contract plus shots. DONE evidence plus risks. See core/README.md.
 
 ## State files
 
-Per task in `<project>/.jstack/tasks/<id>/`: TASK.md (including `## Deliverables`), RESEARCH.md (gate input), PLAN.md (G0 task map), PROGRESS.md (active cycle), spec.md, EVIDENCE.md, proof/, subtasks/<D.n>/ (closed cycle archives), staged explainers/, prototypes/<component>/DESIGN.md with numbered generation dirs. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
+Per task in `<project>/.jstack/tasks/<id>/`: TASK.md (including `## Deliverables`), RESEARCH.md (gate input), PLAN.md (SPEC task map), PROGRESS.md (active cycle), SPEC.md, EVIDENCE.md, proof/, subtasks/<D.n>/ (closed cycle archives), staged explainers/, prototypes/<component>/DESIGN.md with numbered generation dirs. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
 Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>"`), never asked of the human. Legacy flat projects resolve as task `legacy`; run `jstack migrate <dir> --apply`. Every command prints a `next:` suggestion; relay it.
 
 ## Docs map

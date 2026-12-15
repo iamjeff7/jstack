@@ -20,7 +20,7 @@ test('an unresolved shorthand cite fails before approval with the full expected 
   const text = fs.readFileSync(researchFile, 'utf8').replace('## Approval', '- .../missing/file.sql:3\n\n## Approval');
   fs.writeFileSync(researchFile, text);
   run(['sha', project, '--task', 'demo', '--sync'], { expect: 0 });
-  const out = run(['gate0', project, '--task', 'demo'], { expect: 1 });
+  const out = run(['spec', project, '--task', 'demo'], { expect: 1 });
   const errors = out.json.errors.join('\n');
   assert.match(errors, /cite resolves nowhere: \.\.\.\/missing\/file\.sql:3/);
   assert.match(errors, /expected .*missing[\\/]file\.sql/);

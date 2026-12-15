@@ -2,7 +2,7 @@
  * One task lives at <project>/.jstack/tasks/<id>/ with its own spec, research, plan,
  * progress, evidence, proof and prototypes/<component>/DESIGN.md. DECISIONS.md and
  * STATUS.md stay project-level.
- * Legacy layout (root spec.md, EVIDENCE.md, proof/, flat .jstack state) resolves as task `legacy`.
+ * Legacy layout (root SPEC.md or spec.md, EVIDENCE.md, proof/, flat .jstack state) resolves as task `legacy`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -118,11 +118,21 @@ function archivedTaskIds(project) {
   return fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 }
 
+/* Legacy flat projects keep the spec at the repo root. Canonical name is SPEC.md;
+ * spec.md is still accepted so old projects resolve until `jstack migrate` renames it. */
+export function findLegacySpec(project) {
+  for (const name of ['SPEC.md', 'spec.md']) {
+    const p = path.join(project, name);
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
 export function resolveTask(projectDir, argv = [], env = process.env) {
   const explicitProject = opt(argv, 'project');
   const project = path.resolve(typeof explicitProject === 'string' ? explicitProject : env.JSTACK_PROJECT || projectDir || process.cwd());
   const tasksRoot = path.join(project, '.jstack', 'tasks');
-  const legacySpec = path.join(project, 'spec.md');
+  const legacySpec = findLegacySpec(project);
   const hasTasks = fs.existsSync(tasksRoot);
   const active = activeTaskIds(project);
   let id = opt(argv, 'task') || env.JSTACK_TASK;
@@ -131,7 +141,7 @@ export function resolveTask(projectDir, argv = [], env = process.env) {
   if (!id) {
     if (active.length === 1) id = active[0];
     else if (active.length > 1) throw new TaskError(`multiple active tasks: ${active.join(', ')} (pass --task <id>)`, 'ambiguous');
-    else if (!hasTasks && fs.existsSync(legacySpec)) { id = 'legacy'; legacy = true; }
+    else if (!hasTasks && legacySpec) { id = 'legacy'; legacy = true; }
     else throw new TaskError('no active task (run: jstack task start)', 'none');
   }
   if (id === 'legacy' && !hasTasks) legacy = true;
@@ -144,8 +154,10 @@ export function resolveTask(projectDir, argv = [], env = process.env) {
   if (legacy) specPath = legacySpec;
   else {
     const specs = fs.readdirSync(stateDir).filter((f) => /^spec.*\.md$/i.test(f)).sort();
-    if (specs.length > 1) throw new TaskError(`multiple spec files in ${relTo(project, stateDir)}: ${specs.join(', ')} (keep one)`, 'multispec');
-    specPath = specs.length === 1 ? path.join(stateDir, specs[0]) : path.join(stateDir, 'spec.md');
+    const preferred = specs.find((f) => f === 'SPEC.md') || specs.find((f) => f.toLowerCase() === 'spec.md') || specs[0];
+    const extras = specs.filter((f) => f !== preferred && f.toLowerCase() !== preferred.toLowerCase());
+    if (extras.length) throw new TaskError(`multiple spec files in ${relTo(project, stateDir)}: ${specs.join(', ')} (keep one)`, 'multispec');
+    specPath = specs.length ? path.join(stateDir, preferred) : path.join(stateDir, 'SPEC.md');
   }
   const proofRel = task.proof && task.proof !== '-' ? task.proof : 'proof';
   return {

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /* Lane lint. Enforces Task DAG plus parallel-lane ownership. No deps.
- * Call when: spec.md contains ## Task DAG, or gate demands it.
+ * Call when: SPEC.md contains ## Task DAG, or gate demands it.
  * Do not call: for single-slice work with no DAG section, skips clean.
  * Usage: node scripts/lane-lint.mjs <projectDir> [--task <id>]
- * Reads spec.md. Writes nothing. Exit 0 clean, 1 drift.
+ * Reads SPEC.md. Writes nothing. Exit 0 clean, 1 drift.
  * Output: JSON { ok, lanes, errors[] } on stdout.
  */
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ if (!projArg) { console.error('usage: node lane-lint.mjs <projectDir> [--task <i
 const t = resolveTaskOrExit(projArg, argv);
 const errors = [];
 const specPath = t.specPath;
-if (!fs.existsSync(specPath)) { console.log(JSON.stringify({ ok: false, errors: ['missing spec.md'] })); process.exit(1); }
+if (!fs.existsSync(specPath)) { console.log(JSON.stringify({ ok: false, errors: ['missing SPEC.md'] })); process.exit(1); }
 const spec = fs.readFileSync(specPath, 'utf8');
 const m = spec.match(/^## Task DAG\s*$/m);
 if (!m) { console.log(JSON.stringify({ ok: true, lanes: [], skipped: 'no ## Task DAG section' })); process.exit(0); }

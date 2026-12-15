@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /* Migrate a legacy flat project into one task directory. No deps.
- * Call when: a project still has root spec.md/EVIDENCE.md/proof/ plus flat .jstack state.
+ * Call when: a project still has root SPEC.md (or old spec.md)/EVIDENCE.md/proof/ plus flat .jstack state.
  * Do not call: on an already task-based project, nothing to move.
  * Usage: node scripts/migrate.mjs <projectDir> [--name <slug>] [--apply] [--force] [--deliverables]
- * Reads root spec.md, EVIDENCE.md, proof/, .jstack/{RESEARCH,PLAN,PROGRESS}.md.
- * Writes only with --apply: moves them under .jstack/tasks/<id>/.
+ * Reads root SPEC.md, EVIDENCE.md, proof/, .jstack/{RESEARCH,PLAN,PROGRESS}.md.
+ * Writes only with --apply: moves them under .jstack/tasks/<id>/, renaming the spec to SPEC.md.
  * Output: JSON { ok, applied, task, moves[] } on stdout. Exit 0 ok, 1 fail, 2 usage.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  ensureProjectState, normalizeId, opt, parseArgs, printError, relTo, slugify,
+  ensureProjectState, findLegacySpec, normalizeId, opt, parseArgs, printError, relTo, slugify,
   TaskError, uniqueTaskId, upsertStatusRow,
 } from './lib/task.mjs';
 import { ensureDeliverablesSection } from './lib/deliverables.mjs';
@@ -23,11 +23,12 @@ try {
   const project = path.resolve(typeof opts.project === 'string' ? opts.project : process.env.JSTACK_PROJECT || pos[0] || process.cwd());
   const apply = flags.has('apply');
 
+  const specPath = findLegacySpec(project);
   const candidates = [
     ['.jstack/RESEARCH.md', path.join(project, '.jstack', 'RESEARCH.md')],
     ['.jstack/PLAN.md', path.join(project, '.jstack', 'PLAN.md')],
     ['.jstack/PROGRESS.md', path.join(project, '.jstack', 'PROGRESS.md')],
-    ['spec.md', path.join(project, 'spec.md')],
+    ...(specPath ? [['SPEC.md', specPath]] : []),
     ['EVIDENCE.md', path.join(project, 'EVIDENCE.md')],
     ['proof/', path.join(project, 'proof')],
   ].filter(([, p]) => fs.existsSync(p));
@@ -35,7 +36,7 @@ try {
   if (candidates.length === 0) throw new TaskError('nothing to migrate: no legacy spec, evidence, proof or flat .jstack state found', 'empty');
 
   let base = opts.name ? normalizeId(opts.name) : null;
-  const specText = fs.existsSync(path.join(project, 'spec.md')) ? fs.readFileSync(path.join(project, 'spec.md'), 'utf8') : '';
+  const specText = specPath ? fs.readFileSync(specPath, 'utf8') : '';
   const specHeading = (specText.match(/^#\s+(.+)$/m) || [])[1] || 'main';
   if (!base) base = slugify(specHeading.replace(/^spec\b[:\s-]*/i, '').trim() || 'main');
   if (!/^\d{4}-\d{2}-\d{2}-/.test(base)) base = `${new Date().toISOString().slice(0, 10)}-${base}`;
@@ -47,7 +48,7 @@ try {
 
   const moves = candidates.map(([label, from]) => {
     let name = path.basename(from);
-    if (label === 'spec.md') name = 'spec.md';
+    if (label === 'SPEC.md') name = 'SPEC.md';
     if (label === 'proof/') name = 'proof';
     return { label, from, to: path.join(stateDir, name) };
   });
@@ -89,7 +90,7 @@ try {
       ensureDeliverablesSection(taskFile, {
         id: 'D1',
         outcome: specHeading.replace(/^spec\b[:\s-]*/i, '').trim() || 'migrated task',
-        spec: 'spec.md',
+        spec: 'SPEC.md',
       });
     }
   }

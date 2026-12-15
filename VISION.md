@@ -8,7 +8,7 @@ I review high-leverage artifacts: research and plans. I do not line-review every
 
 ## Near-the-loop (now)
 
-- Research first: `evals/fixtures/<app>/research.md` approved before `spec.md` locks.
+- Research first: `evals/fixtures/<app>/research.md` approved before `SPEC.md` locks.
 - Plan as code: spec, contracts, testable acceptance stay versioned.
 - Back pressure: contract diff, proof lint, UI asserts, 2 green runs.
 - Human leverage: catch bad research early, avoid hundreds of bad lines later.

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* G0 gate. Blocks spec lock until research exists and is approved. No deps.
+/* SPEC gate. Blocks spec lock until research exists and is approved. No deps.
  * Call when: starting or resuming project work, before any build step.
  * Do not call: for proofs or contracts, use gate or proof instead.
- * Usage: node scripts/gate-g0.mjs <projectDir> [--task <id>] [--eval]
+ * Usage: node scripts/gate-spec.mjs <projectDir> [--task <id>] [--eval]
  * Eval lane: --eval allows Approval yes-eval by eval-harness, only under evals/. No flag means human lane only.
- * Reads the active task's RESEARCH.md, spec.md, DECISIONS.md. Writes nothing.
+ * Reads the active task's RESEARCH.md, SPEC.md, DECISIONS.md. Writes nothing.
  * Output: JSON { ok, errors[] } on stdout. Exit 0 pass, 1 fail.
  */
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ import { firstPositional, relTo, resolveCitePath, resolveTaskOrExit } from './li
 const argv = process.argv.slice(2);
 const evalMode = argv.includes('--eval');
 const projArg = firstPositional(argv, ['task', 'project', 'eval']);
-if (!projArg) { console.error('usage: node gate-g0.mjs <projectDir> [--task <id>] [--eval]'); process.exit(2); }
+if (!projArg) { console.error('usage: node gate-spec.mjs <projectDir> [--task <id>] [--eval]'); process.exit(2); }
 const t = resolveTaskOrExit(projArg, argv);
 const proj = t.project;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,7 +72,7 @@ const decisions = read(decisionsPath);
 const plan = read(planPath);
 
 if (!research) errors.push('missing RESEARCH.md (copy core/research-template.md)');
-if (!spec) errors.push('missing spec.md');
+if (!spec) errors.push('missing SPEC.md');
 if (!decisions) errors.push('missing DECISIONS.md (copy core/decisions-template.md)');
 
 const needResearch = ['## Destination', '## Goal', '## Codebase map', '## Source versions', '## Flow', '## Files touched', '## Terms', '## Alternatives rejected', '## Risks', '## Test plan', '## Not yet specified (fog)', '## Out of scope', '## Approval'];
@@ -101,7 +101,7 @@ if (research) {
   const approval = sectionBody(clean, '## Approval') || '';
   if (!evalMode) {
     if (!/^Approved:\s*yes\s*$/m.test(approval)) errors.push('RESEARCH.md needs Approval: yes inside ## Approval');
-    if (/^Approved:\s*yes-eval/m.test(approval)) errors.push('yes-eval needs --eval flag, rerun gate0 with --eval under evals/');
+    if (/^Approved:\s*yes-eval/m.test(approval)) errors.push('yes-eval needs --eval flag, rerun spec with --eval under evals/');
   } else {
     if (!/^Approved:\s*yes-eval\s*$/m.test(approval)) errors.push('RESEARCH.md needs Approval: yes-eval inside ## Approval for --eval runs');
     if (/^Approved:\s*yes\s*$/m.test(approval)) errors.push('human Approval: yes cannot pass with --eval, use yes-eval signed by eval-harness');
@@ -137,19 +137,19 @@ if (spec) {
     const ok = h === '## Scope'
       ? sectionBody(cleanSpec, '## Scope') !== null || sectionBody(cleanSpec, '## Scope (in)') !== null
       : sectionBody(cleanSpec, h) !== null;
-    if (!ok) errors.push(`spec.md omits: ${h}`);
+    if (!ok) errors.push(`SPEC.md omits: ${h}`);
     else {
       const body = sectionBody(cleanSpec, h === '## Scope' && sectionBody(cleanSpec, h) === null ? '## Scope (in)' : h);
-      if (!hasMeat(body)) errors.push(`spec.md section empty: ${h}`);
+      if (!hasMeat(body)) errors.push(`SPEC.md section empty: ${h}`);
   const bareBounded = (spec.match(/^.*\bbounded\b.*$/gim) || []).filter((l) => !/\d/.test(l));
-  if (bareBounded.length > 0) errors.push('spec.md bound needs units plus min/max (bare bounded: ' + bareBounded[0].trim().slice(0, 60) + ')');
+  if (bareBounded.length > 0) errors.push('SPEC.md bound needs units plus min/max (bare bounded: ' + bareBounded[0].trim().slice(0, 60) + ')');
     }
   }
   const ng = sectionBody(cleanSpec, '## Non-goals');
-  if (ng === null) errors.push('spec.md needs a literal ## Non-goals section');
-  else if (!hasMeat(ng)) errors.push('spec.md ## Non-goals needs at least one bullet');
+  if (ng === null) errors.push('SPEC.md needs a literal ## Non-goals section');
+  else if (!hasMeat(ng)) errors.push('SPEC.md ## Non-goals needs at least one bullet');
   const m = cleanSpec.match(/(?:RESEARCH:\s*|RESEARCH\.md\s+)([0-9a-f]{12})/i);
-  if (!m) errors.push('spec.md must cite research hash (add line: Based on RESEARCH.md <12hex>)');
+  if (!m) errors.push('SPEC.md must cite research hash (add line: Based on RESEARCH.md <12hex>)');
   else if (research && fs.existsSync(researchPath) && m[1].toLowerCase() !== short(researchPath).toLowerCase()) errors.push(`spec research hash differs from RESEARCH.md file hash ${short(researchPath)}`);
 }
 
@@ -194,7 +194,7 @@ if (plan) {
   if (planTasks === null) errors.push('PLAN.md omits: ## Tasks');
   else {
     const tasks = planTasks.split(/^### /m).slice(1);
-    if (!tasks.length) errors.push('PLAN.md has no tasks (decompose the spec into ordered tasks at G0 lock)');
+    if (!tasks.length) errors.push('PLAN.md has no tasks (decompose the spec into ordered tasks at SPEC lock)');
     for (const t of tasks) {
       const title = t.split('\n')[0].trim().slice(0, 60);
       const done = t.match(/^-\s*Done:\s*(.+)$/m);

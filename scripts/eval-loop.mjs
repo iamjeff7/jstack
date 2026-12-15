@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* Eval loop. Repeats G0-G3 plus self-improvement until count or wall-clock deadline. No deps.
+/* Eval loop. Repeats SPEC-BUILD-PROOF-DONE plus self-improvement until count or wall-clock deadline. No deps.
  * Call when: user says "run jstack eval N loops" or "run jstack eval until 5am".
  * Do not call: for single checks, use gate, proof, mine, or curate directly.
  * Usage: node scripts/eval-loop.mjs <projectDir> [--loops N] [--until <time>] [--apply]
  *   <time> accepts: 5am, 5:30pm, 05:00, 2026-12-04T05:00, 2026-12-04 05:00. Bare HH:MM rolls to next day if past.
  *   Lane is automatic: under evals/ the harness may approve fixtures (yes-eval), elsewhere only humans approve.
  *   --apply lets curate write one small file per finding under .jstack/archive/. Without it, dry-run only.
- * Reads gate.mjs (G0 plus lane plus proof), EVIDENCE.md (G3), failure-mine, curate. Writes per-loop JSON under the task's eval-runs/.
+ * Reads gate.mjs (SPEC plus lane plus proof), EVIDENCE.md (DONE), failure-mine, curate. Writes per-loop JSON under the task's eval-runs/.
  * Output: JSON { ok, project, loopsRun, stopReason, loops[] } on stdout. Exit 0 all loops green, 1 any red, 2 bad args.
  */
 import { execFileSync } from 'node:child_process';
@@ -116,13 +116,13 @@ const runNode = (script, a) => {
   }
 };
 
-const checkG3 = () => {
+const checkDone = () => {
   const errors = [];
   const evPath = t.evidencePath;
-  if (!fs.existsSync(evPath)) errors.push('missing EVIDENCE.md (G3-DONE needs run IDs plus timestamps plus risks)');
+  if (!fs.existsSync(evPath)) errors.push('missing EVIDENCE.md (DONE needs run IDs plus timestamps plus risks)');
   else {
     const ev = fs.readFileSync(evPath, 'utf8');
-    if (/placeholder|TODO/i.test(ev)) errors.push('EVIDENCE.md has placeholder or TODO (untrue claim fails G3)');
+    if (/placeholder|TODO/i.test(ev)) errors.push('EVIDENCE.md has placeholder or TODO (untrue claim fails DONE)');
     if (!/run/i.test(ev)) errors.push('EVIDENCE.md has no run IDs (record 2 consecutive green proof runs)');
     if (!/\d{4}-\d{2}-\d{2}/.test(ev) && !/timestamp/i.test(ev)) errors.push('EVIDENCE.md has no timestamps');
     if (!/risk/i.test(ev)) errors.push('EVIDENCE.md omits risks');
@@ -144,8 +144,8 @@ for (let i = 1; i <= loopsReq; i++) {
   const gargs = [proj, ...taskArgs, ...(evalLane ? ['--eval'] : [])];
   const gate = runNode('gate.mjs', gargs);
   const gateOk = !!(gate.json && gate.json.ok);
-  const g3 = checkG3();
-  const g3ok = gateOk && g3.ok;
+  const done = checkDone();
+  const doneOk = gateOk && done.ok;
   const mine = runNode('failure-mine.mjs', [proj, ...taskArgs]);
   const findings = (mine.json && Array.isArray(mine.json.findings)) ? mine.json.findings : [];
   const curated = [];
@@ -161,15 +161,15 @@ for (let i = 1; i <= loopsReq; i++) {
     evalLane,
     applied: applyFlag,
     gate: gate.json || { ok: false, raw: (gate.raw || '').slice(0, 500) },
-    g3,
-    done: g3ok,
+    done,
+    done: doneOk,
     findings,
     curated,
   };
   loops.push(loopRec);
   const stamp = new Date(loopStart).toISOString().replace(/[:.]/g, '-');
   fs.writeFileSync(path.join(runsDir, `${stamp}-loop${i}.json`), JSON.stringify(loopRec, null, 2));
-  if (!g3ok) ok = false;
+  if (!doneOk) ok = false;
   if (deadline !== null && Date.now() >= deadline) { stopReason = 'deadline'; break; }
   if (untilRaw && i >= loopsReq) stopReason = loopsReq >= 1000000 ? 'deadline' : 'count';
 }

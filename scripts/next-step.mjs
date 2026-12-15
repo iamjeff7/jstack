@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { jstackRoot, resolveTask, TaskError } from './lib/task.mjs';
 
-const SAFE = new Set(['gate', 'gate0', 'proof', 'mine', 'lane', 'tasklint', 'help']);
+const SAFE = new Set(['gate', 'spec', 'proof', 'mine', 'lane', 'tasklint', 'help']);
 const READ_ONLY_TASK = new Set(['list', 'show', 'env']);
 
 export function q(s) {
@@ -74,7 +74,7 @@ export function suggestNext({ project, argv = [], command = null, result = null 
 
   // Successful lifecycle commands change the task set; answer from the result, not a re-resolve.
   if (command === 'task' && sub === 'start' && result && result.ok && result.task && result.task.id) {
-    return suggest(['gate0', project, '--task', result.task.id], 'task created; lock G0 next', true);
+    return suggest(['spec', project, '--task', result.task.id], 'task created; lock SPEC next', true);
   }
   if (command === 'task' && sub === 'close' && result && result.ok) {
     return suggest(['task', 'list', project], 'task closed; pick or start the next one', true);
@@ -95,22 +95,22 @@ export function suggestNext({ project, argv = [], command = null, result = null 
   const id = t.id;
   const exists = (p) => fs.existsSync(p);
 
-  if (command === 'gate' || command === 'gate0') {
+  if (command === 'gate' || command === 'spec') {
     if (result && result.ok) {
-      return command === 'gate0'
-        ? suggest(['gate', project, '--task', id], 'G0 green; keep building, then run the full gate', true)
+      return command === 'spec'
+        ? suggest(['gate', project, '--task', id], 'SPEC green; keep building, then run the full gate', true)
         : suggest(taskArgv(project, id, 'close', ['--merge']), 'gate green; close the task or keep going');
     }
     if (result && Array.isArray(result.errors) && result.errors.length) {
       if (result.errors.some((e) => /RESEARCH\.md/.test(e)) && !exists(t.researchPath)) {
         return suggest(taskArgv(project, id, 'template', ['--template', 'research']), 'RESEARCH.md missing; create it from the template');
       }
-      if (result.errors.some((e) => /spec\.md/.test(e)) && !exists(t.specPath)) {
-        return suggest(taskArgv(project, id, 'template', ['--template', 'spec']), 'spec.md missing; create it, fill it, then gate0');
+      if (result.errors.some((e) => /SPEC\.md/i.test(e)) && !exists(t.specPath)) {
+        return suggest(taskArgv(project, id, 'template', ['--template', 'spec']), 'SPEC.md missing; create it, fill it, then spec');
       }
       return suggest(['mine', project, '--task', id], 'gate red; mine the failure for the next fix', true);
     }
-    return suggest(['gate0', project, '--task', id], 'check G0 state first', true);
+    return suggest(['spec', project, '--task', id], 'check SPEC state first', true);
   }
 
   if (command === 'proof') {
@@ -127,14 +127,14 @@ export function suggestNext({ project, argv = [], command = null, result = null 
 
   if (command === 'task') {
     if (sub === 'start') {
-      if (result && result.ok) return suggest(['gate0', project, '--task', id], 'task created; lock G0 next', true);
+      if (result && result.ok) return suggest(['spec', project, '--task', id], 'task created; lock SPEC next', true);
       return suggest(['task', 'list', project], 'start failed; list tasks and retry', true);
     }
     if (sub === 'close') {
       if (result && result.ok) return suggest(['task', 'list', project], 'task closed; pick or start the next one', true);
       return suggest(['task', 'show', project, '--task', id], 'close failed; read the task state, fix the error, retry', true);
     }
-    if (sub === 'template') return suggest(['gate0', project, '--task', id], 'template written; fill it, then gate0', true);
+    if (sub === 'template') return suggest(['spec', project, '--task', id], 'template written; fill it, then spec', true);
     if (sub === 'list' || sub === 'show' || sub === 'env') {
       return suggest(['gate', project, '--task', id], 'run the gate for this task', true);
     }
@@ -157,11 +157,11 @@ export function suggestNext({ project, argv = [], command = null, result = null 
     return suggest(taskArgv(project, id, 'template', ['--template', name]), `task state incomplete (${missing.map((m) => m[0]).join(', ')}); create ${name}`);
   }
   if (!exists(t.specPath)) {
-    return suggest(taskArgv(project, id, 'template', ['--template', 'spec']), 'no spec; create one, then gate0');
+    return suggest(taskArgv(project, id, 'template', ['--template', 'spec']), 'no spec; create one, then spec');
   }
   const research = fs.readFileSync(t.researchPath, 'utf8');
   if (!/^Approved:\s*yes(-eval)?\s*$/m.test(research)) {
-    return suggest(['gate0', project, '--task', id], 'research not approved; list paths, get human yes, write Approval, then gate0', true);
+    return suggest(['spec', project, '--task', id], 'research not approved; list paths, get human yes, write Approval, then spec', true);
   }
   if (!exists(path.join(t.proofDir, 'results.json'))) {
     const proto = prototypeHint(t);

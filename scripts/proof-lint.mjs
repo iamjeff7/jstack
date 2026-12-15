@@ -83,7 +83,7 @@ if (fs.existsSync(evPath)) {
   }
 } else errors.push('missing EVIDENCE.md');
 
-// Visual proof honesty plus the G3 before/after gate at the working width.
+// Visual proof honesty plus the DONE before/after gate at the working width.
 const specText = fs.existsSync(t.specPath) ? fs.readFileSync(t.specPath, 'utf8') : '';
 errors.push(...lintProofVisuals({ results, evidenceText: ev, specText, artifact }).errors);
 const cov = results.shotCoverage;

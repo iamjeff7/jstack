@@ -6,7 +6,7 @@ import { makeGreenProject, run, taskFile, tempDir, writeProof } from './helpers.
 
 function writeEvidenceLane(project, evidence) {
   const dir = path.dirname(taskFile(project));
-  const specFile = path.join(dir, 'spec.md');
+  const specFile = path.join(dir, 'SPEC.md');
   const spec = fs.readFileSync(specFile, 'utf8')
     .replace('no-ui-proof: true\nno-ui-proof-reason: demo project has no UI', 'ui-proof: evidence-only\nui-proof-reason: login wall blocks the script');
   fs.writeFileSync(specFile, spec);
@@ -57,7 +57,7 @@ test('gate rejects a DONE deliverable that still has an open sub-task', () => {
   const file = taskFile(project);
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
     .replace('Status: OPEN', 'Status: DONE')
-    .replace('Spec: spec.md', 'Spec: spec.md\n\n#### D1.1: open sub-task\nStatus: OPEN\nSpec: spec.md'));
+    .replace('Spec: SPEC.md', 'Spec: SPEC.md\n\n#### D1.1: open sub-task\nStatus: OPEN\nSpec: SPEC.md'));
   const out = run(['gate', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /D1 is DONE but sub-tasks are open: D1\.1/);
 });

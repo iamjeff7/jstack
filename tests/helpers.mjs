@@ -52,7 +52,7 @@ export function makeTask(project, { id = 'demo', deliverables = 'D1', status = '
     '',
     `### ${deliverables}: Demo outcome`,
     `Status: ${status}`,
-    'Spec: spec.md',
+    'Spec: SPEC.md',
     '',
   ].join('\n');
   write(path.join(dir, 'TASK.md'), [
@@ -258,7 +258,7 @@ export function makeGreenProject(project, { id = 'demo', deliverables = null } =
     'DECISIONS: 000000000000',
     '',
   ].join('\n'));
-  write(path.join(dir, 'spec.md'), [
+  write(path.join(dir, 'SPEC.md'), [
     '# Demo spec', '',
     '## Problem', '', 'Demo problem with enough detail to pass the gate.', '',
     '## Users', '', '- Developer uses the demo.', '',
