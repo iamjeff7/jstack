@@ -43,7 +43,7 @@ A deliverable is an acceptance unit recorded in TASK.md: id `D1`, `D2a`, status 
 - Commands plus outputs, machine JSON with command, exit, time, SHA.
 - Tests plus journeys, no placeholder tests.
 - Screenshots per state and viewport, each with state, viewport, strategy, proves and shot hash, plus the before/after visual gate at the working width.
-- Objective UI asserts JSON: overflow, type, contrast, touch boxes, console, network, plus geometry invariance (element boxes identical across at least three states) and per-state value asserts.
+- Objective UI asserts JSON: overflow, per-viewport document/dialog/worst inner-control overflow numbers with the offending edge, type, contrast, touch boxes, console, network, plus geometry invariance (element boxes identical across at least three states) and per-state value asserts.
 - Rubric verdict per screenshot, 4 axes, top 1 to 3 polish items.
 - Contract diff result, exact method plus path plus fields both ways.
 - Perf numbers vs budget, p95 of 20 runs, bundle delta.

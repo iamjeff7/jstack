@@ -146,10 +146,28 @@ try {
     { file: 'proof/shots/1440/03_login-dialog-after.png', route: '/login', state: 'login dialog open, after fix', viewport: 1440, strategy: 'playwright', proves: 'the error message clears the submit button after the fix', deliverable: 'D1' },
   ];
   for (const shot of shots) write(path.join(taskDir, shot.file), png(shot.viewport));
+  const responsive = (vp) => ({
+    document: { scrollWidth: vp, clientWidth: vp },
+    dialog: { scrollWidth: Math.min(vp, 420), clientWidth: Math.min(vp, 420) },
+    controls: [{
+      selector: '.login-submit',
+      ancestor: { selector: '.login-form', rect: { left: 16, right: vp - 16, top: 200, bottom: 520 } },
+      control: { rect: { left: 16, right: vp - 16, top: 460, bottom: 504 }, scrollWidth: vp - 32, clientWidth: vp - 32, scrollHeight: 44, clientHeight: 44 },
+      edge: 'none',
+      overflowPx: 0,
+    }],
+    worstControl: { selector: '.login-submit', overflowPx: 0, edge: 'none' },
+  });
   write(path.join(taskDir, 'proof', 'results.json'), JSON.stringify({
     shots,
     journeys: [{ name: 'login', route: '/login', deliverable: 'D1' }],
-    asserts: { overflow: { 1440: true, 768: true, 390: true }, consoleErrors: [], netFailures: [], checkErrors: [] },
+    asserts: {
+      overflow: { 1440: true, 768: true, 390: true },
+      responsive: { 1440: responsive(1440), 768: responsive(768), 390: responsive(390) },
+      consoleErrors: [],
+      netFailures: [],
+      checkErrors: [],
+    },
     shotCoverage: { routes: ['/login'], orphanShots: [], pass: true },
     visualGate: {
       workingWidth: 1440,
@@ -164,6 +182,12 @@ try {
     '# EVIDENCE', '',
     '## Shots', '',
     ...shots.map((s) => `- ${s.file} | state: ${s.state} | viewport: ${s.viewport} | strategy: ${s.strategy} | proves: ${s.proves}`), '',
+    '## Responsive UI proof', '',
+    '| viewport | document overflow | dialog overflow | worst inner-control overflow (selector, px, edge) |',
+    '| --- | --- | --- | --- |',
+    '| 1440 | 0px | 0px | .login-submit, 0px, none |',
+    '| 768 | 0px | 0px | .login-submit, 0px, none |',
+    '| 390 | 0px | 0px | .login-submit, 0px, none |', '',
     '## Visual gate', '',
     '- Working width: 1440',
     '- State: login dialog open',
