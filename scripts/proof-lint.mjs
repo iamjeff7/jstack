@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
 import { collectProofDeliverables, readDeliverables } from './lib/deliverables.mjs';
-import { lintProofVisuals } from './lib/ui-proof.mjs';
+import { lintHumanCorrections, lintProofVisuals, lintResponsiveProof } from './lib/ui-proof.mjs';
 
 const argv = process.argv.slice(2);
 const projArg = firstPositional(argv, ['task', 'project']);
@@ -100,7 +100,10 @@ else {
   if (Array.isArray(asserts.consoleErrors) && asserts.consoleErrors.length > 0) errors.push('asserts.consoleErrors must be empty: ' + asserts.consoleErrors.slice(0, 3).join('; '));
   if (Array.isArray(asserts.netFailures) && asserts.netFailures.length > 0) errors.push('asserts.netFailures must be empty: ' + asserts.netFailures.slice(0, 3).join('; '));
   if (Array.isArray(asserts.checkErrors) && asserts.checkErrors.length > 0) errors.push('asserts.checkErrors must be empty: ' + asserts.checkErrors.slice(0, 3).join('; '));
+  errors.push(...lintResponsiveProof({ results, specText }).errors);
 }
+// Two-strike rule: a repeated human correction of one defect class needs a new assertion.
+errors.push(...lintHumanCorrections(results));
 if (true) {
   if (!cov) errors.push('missing shotCoverage {routes, orphanShots, pass} in results.json');
   else {

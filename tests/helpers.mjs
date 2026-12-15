@@ -134,6 +134,25 @@ export function editProof(project, fn, id = 'demo') {
   return results;
 }
 
+function responsiveProof(vp) {
+  const width = Number(vp);
+  const inner = Math.max(0, width - 32);
+  return {
+    document: { scrollWidth: width, clientWidth: width },
+    dialog: { scrollWidth: Math.min(width, 1180), clientWidth: Math.min(width, 1180) },
+    controls: [
+      {
+        selector: '.settings-footer .apply',
+        ancestor: { selector: '.settings-footer', rect: { left: 16, right: width - 16, top: 600, bottom: 660 } },
+        control: { rect: { left: 16, right: width - 16, top: 604, bottom: 656 }, scrollWidth: inner, clientWidth: inner, scrollHeight: 52, clientHeight: 52 },
+        edge: 'none',
+        overflowPx: 0,
+      },
+    ],
+    worstControl: { selector: '.settings-footer .apply', overflowPx: 0, edge: 'none' },
+  };
+}
+
 export function writeProof(project, { id = 'demo', deliverable = 'D1', views = ['1440', '768', '390'], journeys = true, shots = null, visualGate = true, workingWidth = 1440 } = {}) {
   const dir = path.join(project, '.jstack', 'tasks', id);
   const shotList = shots
@@ -185,7 +204,13 @@ export function writeProof(project, { id = 'demo', deliverable = 'D1', views = [
   const results = {
     shots: shotList,
     journeys: journeys ? [{ name: 'home', route: '/', ...(deliverable ? { deliverable } : {}) }] : [],
-    asserts: { overflow: { 1440: true, 768: true, 390: true }, consoleErrors: [], netFailures: [], checkErrors: [] },
+    asserts: {
+      overflow: { 1440: true, 768: true, 390: true },
+      responsive: { 1440: responsiveProof(1440), 768: responsiveProof(768), 390: responsiveProof(390) },
+      consoleErrors: [],
+      netFailures: [],
+      checkErrors: [],
+    },
     shotCoverage: { routes: ['/'], orphanShots: [], pass: true },
     ...(gate ? { visualGate: gate } : {}),
   };

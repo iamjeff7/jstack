@@ -123,3 +123,122 @@ test('proof-lint fails a visual gate whose width disagrees with the spec working
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /does not match spec working-width 1280/);
 });
+
+test('proof-lint passes the corrected box-level D2h.4 proof', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  const out = run(['proof', project, '--task', 'demo']);
+  assert.equal(out.code, 0, out.stdout);
+});
+
+test('proof-lint fails D2h.4 case 1 inner-control clipping even when document overflow passes', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => {
+    const e = r.asserts.responsive['390'];
+    e.controls[0] = {
+      selector: '.sort-label',
+      ancestor: { selector: '.toolbar', rect: { left: 16, right: 374, top: 100, bottom: 140 } },
+      control: { rect: { left: 16, right: 386, top: 104, bottom: 136 }, scrollWidth: 40, clientWidth: 28, scrollHeight: 20, clientHeight: 32 },
+      edge: 'right',
+      overflowPx: 12,
+    };
+    e.worstControl = { selector: '.sort-label', overflowPx: 12, edge: 'right' };
+  });
+  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
+  const text = JSON.stringify(out.json);
+  assert.match(text, /clips by 12px at the right edge/);
+  assert.match(text, /asserts\.overflow\[390\] claims true but responsive proof measures 12px/);
+});
+
+test('proof-lint fails D2h.4 case 2 left-edge clipping from flex geometry after a text-only change', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => {
+    const e = r.asserts.responsive['390'];
+    e.controls[0] = {
+      selector: '.focus-row',
+      ancestor: { selector: '.focus-field', rect: { left: 55, right: 335.8, top: 200, bottom: 240 } },
+      control: { rect: { left: 5.8, right: 335.8, top: 204, bottom: 236 }, scrollWidth: 330, clientWidth: 330, scrollHeight: 32, clientHeight: 32 },
+      edge: 'left',
+      overflowPx: 49.2,
+    };
+    e.worstControl = { selector: '.focus-row', overflowPx: 49.2, edge: 'left' };
+  });
+  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /clips by 49\.2px at the left edge/);
+});
+
+test('proof-lint fails a responsive proof without per-viewport numbers', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => { delete r.asserts.responsive['768']; });
+  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /asserts\.responsive\[768\] missing/);
+});
+
+test('proof-lint fails a responsive entry without dialog numbers', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => { delete r.asserts.responsive['390'].dialog; });
+  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /asserts\.responsive\[390\]\.dialog needs/);
+});
+
+test('proof-lint fails a worstControl summary that understates the boxes', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => {
+    const e = r.asserts.responsive['390'];
+    e.controls[0].control.rect.right = e.controls[0].ancestor.rect.right + 18;
+    e.controls[0].overflowPx = 18;
+    e.controls[0].edge = 'right';
+    e.worstControl = { selector: '.settings-footer .apply', overflowPx: 0, edge: 'none' };
+  });
+  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /worstControl overflowPx 0 does not match measured worst 18px/);
+});
+
+test('proof-lint skips box-level responsive proof for the no-ui lane', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => { delete r.asserts.responsive; });
+  write(path.join(project, '.jstack', 'tasks', 'demo', 'spec.md'), 'no-ui-proof: true\nno-ui-proof-reason: backend-only change\n');
+  const out = run(['proof', project, '--task', 'demo']);
+  assert.equal(out.code, 0, out.stdout);
+});
+
+test('proof-lint fails a repeated human correction without a new assertion', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => {
+    r.humanCorrections = [
+      { class: 'inner-control clipping', correction: 'sort label wrapped at 390', assertion: 'control rect within ancestor' },
+      { class: 'inner-control clipping', correction: 'focus value clipped at 390', assertion: 'control rect within ancestor' },
+    ];
+  });
+  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(out.json), /two-strike rule: class .*inner-control clipping.* repeats assertion/);
+});
+
+test('proof-lint accepts a repeated correction once a new assertion is added', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  writeProof(project, { deliverable: 'D1' });
+  editProof(project, (r) => {
+    r.humanCorrections = [
+      { class: 'inner-control clipping', correction: 'sort label wrapped at 390', assertion: 'control rect within ancestor' },
+      { class: 'inner-control clipping', correction: 'focus value clipped at 390', assertion: 'focus row width <= field content box' },
+    ];
+  });
+  const out = run(['proof', project, '--task', 'demo']);
+  assert.equal(out.code, 0, out.stdout);
+});

@@ -11,6 +11,21 @@ Gate `scripts/proof-lint.mjs` cross-checks shots plus asserts against this file.
 - No shots recorded yet. One line per `proof/shots/<viewport>/NN_name.png`, mirrored in proof/results.json:
   `- proof/shots/1440/01_home.png | state: home | viewport: 1440 | strategy: playwright | proves: home renders without overflow`
 
+## Responsive UI proof
+
+Per viewport, numbers from `asserts.responsive` in proof/results.json. A screenshot alone does not fill a row. See design/ui-proof.md A4.
+
+| viewport | document overflow | dialog overflow | worst inner-control overflow (selector, px, edge) |
+| --- | --- | --- | --- |
+| 1440 | 0px | 0px | none |
+| 768 | 0px | 0px | none |
+| 390 | 0px | 0px | none |
+
+## Human corrections
+
+- No corrections yet. One line per human correction: `- class: <defect class> | correction: <what was wrong> | assertion: <assertion added>`.
+- Two-strike: a second correction in the same class needs a new assertion, mirrored in `humanCorrections` in proof/results.json.
+
 ## Visual gate
 
 - No visual gate recorded yet. Two consecutive shots of the real dialog before and after the fix at the working width:

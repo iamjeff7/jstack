@@ -26,8 +26,8 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 
 ## A. Objective DOM and style assertions, Playwright, no guesswork
 - Assert `document.scrollingElement.scrollWidth <= window.innerWidth` at 1440, 768, 390.
-- Record it per viewport as `asserts.overflow: {"1440": true, "768": true, "390": true}` in `proof/results.json`; the old global `overflowOk` boolean no longer passes proof-lint.
-- Assert each scroll container too, not only document.
+- Record it per viewport as `asserts.overflow: {"1440": true, "768": true, "390": true}` in `proof/results.json`; the old global `overflowOk` boolean no longer passes proof-lint. The boolean is a summary only: A4 requires the numbers behind it.
+- Assert each scroll container too, not only document, and assert every in-scope control inside its nearest clipping ancestor (A4).
 - Assert computed `fontFamily`, `fontSize`, `lineHeight` on body, headings, inputs, buttons.
 - Assert contrast plus surface separation on muted labels, badges, inputs.
 - Assert touch target boxes `>= 44px` via bounding box, hard floor.
@@ -71,6 +71,30 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - `spec.md` records `working-width: <px>` when the working width is known. When present, proof-lint cross-checks it against `visualGate.workingWidth`.
 - Opt out only when the change does not affect a rendered interface: `visual-gate: not-applicable` plus `visual-gate-reason` in `spec.md`. The `no-ui-proof` lane skips it.
 - No screenshot, no DONE: proof-lint fails a missing pair, and `jstack subtask close` refuses to mark a deliverable DONE without it.
+
+## A4. Box-level responsive proof, two-strike
+- One overflow boolean is not proof. For every in-scope control record: the nearest clipping ancestor rect, the control rect, `scrollWidth`/`clientWidth` and `scrollHeight`/`clientHeight`, and the overflow delta with the offending edge (`left`, `right`, `top`, `bottom`, or `none`).
+- Fail when a control rect falls outside its clipping ancestor, or when either scroll axis exceeds its client box, even if the document does not overflow. The offending edge is the edge with the largest positive delta.
+- Record per viewport under `asserts.responsive` in `proof/results.json`:
+  ```json
+  "390": {
+    "document": {"scrollWidth": 390, "clientWidth": 390},
+    "dialog": {"scrollWidth": 280.8, "clientWidth": 280.8},
+    "controls": [{
+      "selector": ".focus-row",
+      "ancestor": {"selector": ".focus-field", "rect": {"left": 55, "right": 335.8, "top": 200, "bottom": 240}},
+      "control": {"rect": {"left": 55, "right": 335.8, "top": 204, "bottom": 236}, "scrollWidth": 280.8, "clientWidth": 280.8, "scrollHeight": 32, "clientHeight": 32},
+      "edge": "none",
+      "overflowPx": 0
+    }],
+    "worstControl": {"selector": ".focus-row", "overflowPx": 0, "edge": "none"}
+  }
+  ```
+- `document` and `dialog` carry numeric `scrollWidth` and `clientWidth`. When no dialog is in scope, write `"dialog": "n/a"` plus `dialogReason`.
+- `worstControl` is the maximum measured control overflow for that viewport: selector, px, edge. proof-lint recomputes it and fails a summary that understates the boxes.
+- `asserts.overflow[vp]` stays the quick boolean, but it cannot be `true` when `asserts.responsive[vp]` measures overflow.
+- Screenshots alone never satisfy this. A wrapped label, a clipped value, or a shortened label is a finding, not a fix.
+- Two-strike rule: when a human corrects the same class of defect again, add a new assertion that would have caught it. Record `humanCorrections: [{class, correction, assertion}]` in `proof/results.json`. Repeating the previous assertion for the same class fails proof-lint.
 
 ## B. Visual taste and readability rubric, per screenshot
 - Typography and readability:

@@ -42,6 +42,11 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `PNG width ... != working width` → capture the pair at the working width, not a different viewport or a scaled mockup.
 - `EVIDENCE.md needs a "## Visual gate" section` → add Working width, State, Strategy, Before image embed, After image embed, Proves.
 - `visual-gate: not-applicable needs visual-gate-reason` → add the reason to spec.md, or provide the visual gate.
+- `missing asserts.responsive` → measure every viewport under `asserts.responsive` in proof/results.json: document overflow, dialog overflow, every in-scope control, and the worst control. See design/ui-proof.md A4.
+- `asserts.responsive[390] ... clips by Npx at the left|right|top|bottom edge` → that control leaves its nearest clipping ancestor or its scroll box exceeds its client box. Fix the geometry (container width, child width, flex alignment), not the label text, then re-measure the same boxes and rerun.
+- `asserts.overflow[390] claims true but responsive proof measures` → the boolean hides an inner-control clip. Fix the boxes, or correct the boolean only after the boxes pass.
+- `worstControl overflowPx ... does not match measured worst` → recompute the worst control from the entries and write its real selector, px, and edge.
+- `two-strike rule:` → a human corrected the same class of defect again. Add a new assertion that would have caught it, record it in `humanCorrections`, and rerun.
 - `onlyInContract` or `onlyInCode` → playbooks/contract-diff.md, fix routes both ways.
 - messy vague lock -> playbooks/slice-loop.md section 11.
 - messy contradiction delta -> playbooks/messy-validation.md Templates.

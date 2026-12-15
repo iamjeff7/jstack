@@ -244,6 +244,182 @@ export function lintEvidenceUiProof(evidenceText = '', { specText = '' } = {}) {
   return errors;
 }
 
+const finite = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const roundPx = (n) => Math.round(n * 100) / 100;
+const EDGES = ['left', 'right', 'top', 'bottom', 'none'];
+const BOX_EPS = 0.5;
+
+function rectOf(value) {
+  if (!value || typeof value !== 'object') return null;
+  const out = {};
+  for (const key of ['left', 'right', 'top', 'bottom']) {
+    const n = finite(value[key]);
+    if (n === null) return null;
+    out[key] = n;
+  }
+  return out;
+}
+
+function worstOverflow({ ancestor, control, scrollWidth, clientWidth, scrollHeight, clientHeight }) {
+  const candidates = [
+    { edge: 'left', px: ancestor.left - control.left },
+    { edge: 'right', px: control.right - ancestor.right },
+    { edge: 'top', px: ancestor.top - control.top },
+    { edge: 'bottom', px: control.bottom - ancestor.bottom },
+    { edge: 'right', px: scrollWidth - clientWidth },
+    { edge: 'bottom', px: scrollHeight - clientHeight },
+  ];
+  let best = { edge: 'none', px: 0 };
+  for (const c of candidates) if (c.px > best.px + 1e-9) best = { edge: c.edge, px: c.px };
+  return best;
+}
+
+/* Box-level responsive proof: numbers per viewport, not one overflow boolean.
+ * Every in-scope control must sit inside its nearest clipping ancestor on both
+ * axes, and its scroll box must fit its client box. Also the two-strike rule:
+ * a repeated human correction of one defect class needs a new assertion.
+ */
+export function lintResponsiveProof({ results = {}, specText = '' } = {}) {
+  const errors = [];
+  const lane = readUiProofEscape(specText);
+  if (lane.noUi) return { ok: true, skipped: 'no-ui-proof', errors };
+  const asserts = results.asserts;
+  if (!asserts || typeof asserts !== 'object') return { ok: false, errors };
+  const responsive = asserts.responsive;
+  if (!responsive || typeof responsive !== 'object' || Array.isArray(responsive)) {
+    errors.push('missing asserts.responsive: per-viewport numbers for document overflow, dialog overflow and worst inner-control overflow (see design/ui-proof.md A4)');
+    return { ok: false, errors };
+  }
+  for (const vp of REQUIRED_VIEWPORTS) {
+    if (!responsive[vp] || typeof responsive[vp] !== 'object') errors.push(`asserts.responsive[${vp}] missing: measure document, dialog and every in-scope control at ${vp}`);
+  }
+
+  for (const [vp, entry] of Object.entries(responsive)) {
+    if (!entry || typeof entry !== 'object') { errors.push(`asserts.responsive[${vp}] must be an object`); continue; }
+    let vpWorst = 0;
+    let vpEdge = 'none';
+    let vpSelector = '';
+    const bump = (px, edge, selector) => {
+      if (px > vpWorst + 1e-9) { vpWorst = px; vpEdge = edge; vpSelector = selector; }
+    };
+
+    const doc = entry.document;
+    if (!doc || typeof doc !== 'object') errors.push(`asserts.responsive[${vp}].document needs scrollWidth and clientWidth`);
+    else {
+      const sw = finite(doc.scrollWidth);
+      const cw = finite(doc.clientWidth);
+      if (sw === null || cw === null) errors.push(`asserts.responsive[${vp}].document needs numeric scrollWidth and clientWidth`);
+      else {
+        const px = sw - cw;
+        if (px > BOX_EPS) errors.push(`asserts.responsive[${vp}].document overflows by ${roundPx(px)}px (scrollWidth ${sw} > clientWidth ${cw})`);
+        bump(px, 'right', 'document');
+      }
+    }
+
+    const dialog = entry.dialog;
+    if (dialog === 'n/a' || dialog === null) {
+      if (!String(entry.dialogReason || '').trim()) errors.push(`asserts.responsive[${vp}].dialog is n/a without dialogReason`);
+    } else if (!dialog || typeof dialog !== 'object') {
+      errors.push(`asserts.responsive[${vp}].dialog needs scrollWidth and clientWidth, or "n/a" plus dialogReason`);
+    } else {
+      const sw = finite(dialog.scrollWidth);
+      const cw = finite(dialog.clientWidth);
+      if (sw === null || cw === null) errors.push(`asserts.responsive[${vp}].dialog needs numeric scrollWidth and clientWidth`);
+      else {
+        const px = sw - cw;
+        if (px > BOX_EPS) errors.push(`asserts.responsive[${vp}].dialog overflows by ${roundPx(px)}px (scrollWidth ${sw} > clientWidth ${cw})`);
+        bump(px, 'right', 'dialog');
+      }
+    }
+
+    const measured = [];
+    if (!Array.isArray(entry.controls) || entry.controls.length === 0) {
+      errors.push(`asserts.responsive[${vp}].controls needs at least one in-scope control with boxes measured`);
+    } else {
+      entry.controls.forEach((c, i) => {
+        const label = `asserts.responsive[${vp}].controls[${i}]`;
+        const sel = String(c?.selector || '').trim();
+        const named = sel || '(no selector)';
+        if (!sel) errors.push(`${label} needs selector`);
+        if (!String(c?.ancestor?.selector || '').trim()) errors.push(`${label} (${named}) needs ancestor.selector, the nearest clipping ancestor`);
+        const ancestor = rectOf(c?.ancestor?.rect);
+        if (!ancestor) errors.push(`${label} (${named}) needs ancestor.rect with numeric left/right/top/bottom`);
+        const control = rectOf(c?.control?.rect);
+        if (!control) errors.push(`${label} (${named}) needs control.rect with numeric left/right/top/bottom`);
+        const sw = finite(c?.control?.scrollWidth);
+        const cw = finite(c?.control?.clientWidth);
+        const sh = finite(c?.control?.scrollHeight);
+        const ch = finite(c?.control?.clientHeight);
+        if (sw === null || cw === null) errors.push(`${label} (${named}) needs numeric control.scrollWidth and control.clientWidth`);
+        if (sh === null || ch === null) errors.push(`${label} (${named}) needs numeric control.scrollHeight and control.clientHeight`);
+        const claimedPx = finite(c?.overflowPx);
+        if (claimedPx === null || claimedPx < 0) errors.push(`${label} (${named}) needs a non-negative numeric overflowPx`);
+        const claimedEdge = String(c?.edge || '').trim();
+        if (!EDGES.includes(claimedEdge)) errors.push(`${label} (${named}) edge must be left, right, top, bottom or none`);
+        if (!ancestor || !control || sw === null || cw === null || sh === null || ch === null) return;
+        const worst = worstOverflow({ ancestor, control, scrollWidth: sw, clientWidth: cw, scrollHeight: sh, clientHeight: ch });
+        measured.push({ selector: named, ...worst });
+        if (worst.px > BOX_EPS) {
+          errors.push(`${label} (${named}) clips by ${roundPx(worst.px)}px at the ${worst.edge} edge: control rect [${control.left}, ${control.top}, ${control.right}, ${control.bottom}] outside ancestor [${ancestor.left}, ${ancestor.top}, ${ancestor.right}, ${ancestor.bottom}], scroll ${sw}/${cw} x, ${sh}/${ch} y`);
+        }
+        if (claimedPx !== null && Math.abs(claimedPx - worst.px) > BOX_EPS) errors.push(`${label} (${named}) overflowPx ${claimedPx} does not match measured ${roundPx(worst.px)}px`);
+        const wantEdge = worst.px > BOX_EPS ? worst.edge : 'none';
+        if (claimedEdge && claimedEdge !== wantEdge) errors.push(`${label} (${named}) edge ${claimedEdge} does not match measured ${wantEdge}`);
+        bump(worst.px, worst.edge, named);
+      });
+
+      const wc = entry.worstControl;
+      if (!wc || typeof wc !== 'object') errors.push(`asserts.responsive[${vp}].worstControl needs {selector, overflowPx, edge}`);
+      else {
+        if (!String(wc.selector || '').trim()) errors.push(`asserts.responsive[${vp}].worstControl needs selector`);
+        const wpx = finite(wc.overflowPx);
+        if (wpx === null || wpx < 0) errors.push(`asserts.responsive[${vp}].worstControl needs a non-negative numeric overflowPx`);
+        const wedge = String(wc.edge || '').trim();
+        if (!EDGES.includes(wedge)) errors.push(`asserts.responsive[${vp}].worstControl edge must be left, right, top, bottom or none`);
+        if (measured.length) {
+          const max = measured.reduce((a, b) => (b.px > a.px ? b : a), measured[0]);
+          if (wpx !== null && Math.abs(wpx - max.px) > BOX_EPS) errors.push(`asserts.responsive[${vp}].worstControl overflowPx ${wpx} does not match measured worst ${roundPx(max.px)}px (${max.selector})`);
+          const wantEdge = max.px > BOX_EPS ? max.edge : 'none';
+          if (wedge && wedge !== wantEdge) errors.push(`asserts.responsive[${vp}].worstControl edge ${wedge} does not match measured ${wantEdge}`);
+        }
+      }
+    }
+
+    const claimed = asserts.overflow && typeof asserts.overflow === 'object' ? asserts.overflow[vp] : undefined;
+    if (claimed === true && vpWorst > BOX_EPS) {
+      errors.push(`asserts.overflow[${vp}] claims true but responsive proof measures ${roundPx(vpWorst)}px overflow (${vpSelector || 'control'}, ${vpEdge} edge)`);
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function lintHumanCorrections(results = {}) {
+  const errors = [];
+  const list = results.humanCorrections;
+  if (list === undefined) return errors;
+  if (!Array.isArray(list)) return ['humanCorrections must be an array of {class, correction, assertion}'];
+  const byClass = new Map();
+  list.forEach((c, i) => {
+    const label = `humanCorrections[${i}]`;
+    const cls = String(c?.class || '').trim();
+    const correction = String(c?.correction || '').trim();
+    const assertion = String(c?.assertion || '').trim();
+    if (!cls) errors.push(`${label} needs class: <defect class>`);
+    if (!correction) errors.push(`${label} needs correction: <what the human corrected>`);
+    if (!assertion) errors.push(`${label} needs assertion: <the assertion that would have caught it>`);
+    if (!cls) return;
+    const key = cls.toLowerCase();
+    const prior = byClass.get(key) || [];
+    if (prior.length >= 1) {
+      if (!assertion) errors.push(`two-strike rule: class "${cls}" corrected again without a new assertion`);
+      else if (prior.includes(assertion)) errors.push(`two-strike rule: class "${cls}" repeats assertion "${assertion}"; add an assertion that would have caught this correction`);
+    }
+    if (assertion) prior.push(assertion);
+    byClass.set(key, prior);
+  });
+  return errors;
+}
+
 export function lintProofVisuals({ results = {}, evidenceText = '', specText = '', artifact = () => null } = {}) {
   const errors = [];
   errors.push(...lintShotMeta(results.shots));
