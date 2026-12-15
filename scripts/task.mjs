@@ -19,7 +19,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
-  activeTaskIds, appendDecision, coreDir, ensureProjectState, jstackRoot, normalizeId,
+  activeTaskIds, appendDecision, coreDir, ensureProjectState, findLegacySpec, jstackRoot, normalizeId,
   parseArgs, parseTaskFile, printError, relTo, removeStatusRow, resolveTask, setTaskField,
   slugify, TaskError, uniqueTaskId, upsertStatusRow, withLock,
 } from './lib/task.mjs';
@@ -187,11 +187,11 @@ try {
       upsertStatusRow(project, {
         id: taskId, mode, state: 'active',
         workdir: workdir === '.' ? '.' : relTo(project, workdir),
-        next: 'write spec, then gate0',
+        next: 'write SPEC.md, then spec',
       });
       return {
         ok: true, task: { id: taskId, mode, isolation, stateDir: relTo(project, stateDir), workdir, branch, base },
-        next: { command: `jstack gate0 ${project} --task ${taskId}`, reason: 'task created; lock G0 next', safe: true },
+        next: { command: `jstack spec ${project} --task ${taskId}`, reason: 'task created; lock SPEC next', safe: true },
       };
     });
     console.log(JSON.stringify(out, null, 2));
@@ -205,7 +205,7 @@ try {
       const mode = t.task.mode || 'main';
       return { id, mode, isolation: t.task.isolation || (mode === 'side' ? 'worktree' : 'main'), status: t.task.status || 'active', workdir: relTo(project, t.workDir), branch: t.task.branch || null, owns: t.task.owns || null };
     });
-    const legacy = !fs.existsSync(path.join(project, '.jstack', 'tasks')) && fs.existsSync(path.join(project, 'spec.md'));
+    const legacy = !fs.existsSync(path.join(project, '.jstack', 'tasks')) && !!findLegacySpec(project);
     if (legacy) tasks.push({ id: 'legacy', mode: 'main', status: 'active', workdir: '.', branch: null, owns: null });
     console.log(JSON.stringify({ ok: true, project, tasks, ambiguous: tasks.length > 1 }, null, 2));
     process.exit(0);

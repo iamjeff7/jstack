@@ -49,7 +49,7 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - Script each state open, assert element visible, then capture.
 
 ## A1. Evidence-only UI lane, login wall
-- Use only when a scripted Playwright run cannot authenticate. `spec.md` records `ui-proof: evidence-only` plus `ui-proof-reason: <why the script cannot log in>`.
+- Use only when a scripted Playwright run cannot authenticate. `SPEC.md` records `ui-proof: evidence-only` plus `ui-proof-reason: <why the script cannot log in>`.
 - `EVIDENCE.md` carries the measured fields: `Viewport:` with 1440, 768, 390 (or the measured tiers), `Measured asserts:` with the DOM numbers, `Console status:` clean, `Commit under test:` a 7 to 40 char hex SHA, plus the `## Visual gate` section from A3.
 - This is a task-level lane, not a silent skip. Missing or vague fields fail the gate. Chrome screenshots stay in EVIDENCE next to the measured asserts.
 - The evidence-only lane carries the same `## Visual gate` section as A3 unless the spec records `visual-gate: not-applicable` plus `visual-gate-reason`.
@@ -62,14 +62,14 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - The shot file lives under the task proof folder and is referenced from `EVIDENCE.md`.
 - If the app cannot render or the server cannot run, stop and report the blocker in the conversation and in `EVIDENCE.md` Unverified. A blocker is not an opt-out: do not claim visual proof, and the gate stays red.
 
-## A3. G3 visual gate, before and after
+## A3. DONE visual gate, before and after
 - Any change that affects a rendered interface needs two consecutive screenshots of the real dialog, before and after the fix, at the user's working width.
 - Record it in `proof/results.json` as `visualGate: {workingWidth, state, strategy, before, after, pass}`. `pass` is true only when the pair exists.
 - `before` and `after` are entries in `shots`, in the same `shots/<workingWidth>/` folder, numbered `NN_...` then the next `NN`. Each shot state says before or after.
 - Both files are PNGs whose pixel width equals `workingWidth`. A mockup or a differently sized image fails.
 - `EVIDENCE.md` has a `## Visual gate` section: `Working width`, `State`, `Strategy`, `Before` embedded as an image, `After` embedded as an image, and `Proves`. A path without the image embed fails.
-- `spec.md` records `working-width: <px>` when the working width is known. When present, proof-lint cross-checks it against `visualGate.workingWidth`.
-- Opt out only when the change does not affect a rendered interface: `visual-gate: not-applicable` plus `visual-gate-reason` in `spec.md`. The `no-ui-proof` lane skips it.
+- `SPEC.md` records `working-width: <px>` when the working width is known. When present, proof-lint cross-checks it against `visualGate.workingWidth`.
+- Opt out only when the change does not affect a rendered interface: `visual-gate: not-applicable` plus `visual-gate-reason` in `SPEC.md`. The `no-ui-proof` lane skips it.
 - No screenshot, no DONE: proof-lint fails a missing pair, and `jstack subtask close` refuses to mark a deliverable DONE without it.
 
 ## A4. Box-level responsive proof, two-strike
@@ -130,9 +130,9 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - Canvas, chart, and diagram work follows `references/visuals.md`: fixed geometry, real structure shown, constraints drawn, labeled axes, one overlay convention.
 - Diff tolerance recorded per run: pixel-diff percent, anti-flake rule (fonts, animation freeze), fail-chip threshold. Hash alone never proves parity.
 - results.json shots carry {file, route}: every shot names its route, every route has at least 1 shot, orphans fail. proof-lint enforces this shape.
-- Fuzz oracle fixed at G0: seed, valid/invalid split, stop rule (crash vs wrong cents vs missing ruleId), results path in proof/results.json. Fuzz failures block sign-off. Sweep the generator across seeds, not one lucky case.
+- Fuzz oracle fixed at SPEC: seed, valid/invalid split, stop rule (crash vs wrong cents vs missing ruleId), results path in proof/results.json. Fuzz failures block sign-off. Sweep the generator across seeds, not one lucky case.
 - Generated or synthetic data satisfies the invariants of the system it stands in for: a generated deadline is reachable by the work it bounds. Proof asserts the invariant, not one sample.
-- Numeric bounds required in spec criteria: units plus min/max (dx/dy px cap, file MB, rule count, timeout secs). Bounded without numbers fails G0.
+- Numeric bounds required in spec criteria: units plus min/max (dx/dy px cap, file MB, rule count, timeout secs). Bounded without numbers fails SPEC.
 
 ## E. Taste drift plus screenshot honesty (greenfield eval lane)
 

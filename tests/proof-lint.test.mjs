@@ -106,7 +106,7 @@ test('proof-lint allows visual-gate: not-applicable only with a reason', () => {
   const project = tempDir();
   makeTask(project, { deliverables: 'D1' });
   writeProof(project, { deliverable: 'D1' });
-  const spec = path.join(project, '.jstack', 'tasks', 'demo', 'spec.md');
+  const spec = path.join(project, '.jstack', 'tasks', 'demo', 'SPEC.md');
   write(spec, 'visual-gate: not-applicable\n');
   const refused = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(refused.json), /visual-gate-reason/);
@@ -119,7 +119,7 @@ test('proof-lint fails a visual gate whose width disagrees with the spec working
   const project = tempDir();
   makeTask(project, { deliverables: 'D1' });
   writeProof(project, { deliverable: 'D1' });
-  write(path.join(project, '.jstack', 'tasks', 'demo', 'spec.md'), 'working-width: 1280\n');
+  write(path.join(project, '.jstack', 'tasks', 'demo', 'SPEC.md'), 'working-width: 1280\n');
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /does not match spec working-width 1280/);
 });
@@ -210,7 +210,7 @@ test('proof-lint skips box-level responsive proof for the no-ui lane', () => {
   makeTask(project, { deliverables: 'D1' });
   writeProof(project, { deliverable: 'D1' });
   editProof(project, (r) => { delete r.asserts.responsive; });
-  write(path.join(project, '.jstack', 'tasks', 'demo', 'spec.md'), 'no-ui-proof: true\nno-ui-proof-reason: backend-only change\n');
+  write(path.join(project, '.jstack', 'tasks', 'demo', 'SPEC.md'), 'no-ui-proof: true\nno-ui-proof-reason: backend-only change\n');
   const out = run(['proof', project, '--task', 'demo']);
   assert.equal(out.code, 0, out.stdout);
 });

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* Unified gate. Runs task lint, G0, lane and proof lint in one call. No deps.
+/* Unified gate. Runs task lint, SPEC, lane and proof lint in one call. No deps.
  * Call when: verifying a project end to end, or after research/spec changes.
- * Do not call: for single checks, use gate0, lane, or proof directly.
+ * Do not call: for single checks, use spec, lane, or proof directly.
  * Usage: node scripts/gate.mjs <projectDir> [--task <id>] [--eval]
  * Reads the active task's spec/research/decisions/plan plus proof/results.json when present. Writes nothing.
- * Output: JSON { project, task, tasks, g0, lane, proof, ok } on stdout. Exit 0 pass, 1 fail.
+ * Output: JSON { project, task, tasks, spec, lane, proof, ok } on stdout. Exit 0 pass, 1 fail.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ if (!projArg) { console.error('usage: node gate.mjs <projectDir> [--task <id>] [
 const t = resolveTaskOrExit(projArg, argv);
 const proj = t.project;
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const out = { project: proj, task: t.id, tasks: null, deliverables: null, g0: null, lane: null, proof: null, ok: false };
+const out = { project: proj, task: t.id, tasks: null, deliverables: null, spec: null, lane: null, proof: null, ok: false };
 let fail = false;
 const run = (script, args) => {
   try {
@@ -59,8 +59,8 @@ if (del.present) {
 out.deliverables = { present: del.present, implicit: del.implicit, ok: delErrors.length === 0, state: summary(del), errors: delErrors };
 if (delErrors.length) fail = true;
 
-out.g0 = run('gate-g0.mjs', [...taskArgs, ...(evalMode ? ['--eval'] : [])]);
-if (!out.g0.ok) fail = true;
+out.spec = run('gate-spec.mjs', [...taskArgs, ...(evalMode ? ['--eval'] : [])]);
+if (!out.spec.ok) fail = true;
 
 const specText = fs.existsSync(t.specPath) ? fs.readFileSync(t.specPath, 'utf8') : '';
 if (/^## Task DAG\s*$/m.test(specText)) {
@@ -80,11 +80,11 @@ if (fs.existsSync(path.join(t.proofDir, 'results.json'))) {
   } else if (lane.noUi && lane.reason) {
     out.proof = { ok: true, skipped: 'no-ui-proof opt-out: ' + lane.reason.slice(0, 120) };
   } else if (lane.noUi) {
-    out.proof = { ok: false, errors: ['no-ui-proof: true needs no-ui-proof-reason in spec.md'] };
+    out.proof = { ok: false, errors: ['no-ui-proof: true needs no-ui-proof-reason in SPEC.md'] };
     fail = true;
   } else if (lane.evidenceOnly) {
     const laneErrors = [];
-    if (!lane.reason) laneErrors.push('ui-proof: evidence-only needs ui-proof-reason in spec.md');
+    if (!lane.reason) laneErrors.push('ui-proof: evidence-only needs ui-proof-reason in SPEC.md');
     if (!evidenceText) laneErrors.push('missing EVIDENCE.md: the evidence-only UI lane needs Viewport, Measured asserts, Console status, Commit under test');
     else laneErrors.push(...lintEvidenceUiProof(evidenceText));
     if (laneErrors.length) {

@@ -4,12 +4,12 @@
 
 ## Command
 
-- `node scripts/jstack.mjs eval <projectDir> --loops <N> --apply` — N full G0-G3 cycles.
+- `node scripts/jstack.mjs eval <projectDir> --loops <N> --apply` — N full SPEC-BUILD-PROOF-DONE cycles.
 - `node scripts/jstack.mjs eval <projectDir> --until <time> --apply` — until wall-clock deadline.
 - No lane flag. Under `evals/` the harness may approve fixtures (yes-eval); elsewhere only humans approve.
 - Time accepts `5am`, `5:30pm`, `05:00`, `2026-12-04T05:00`. Bare times roll to next day if past.
 - Both flags combine: whichever hits first stops. `--until` alone loops until the deadline.
-- Script is the checker: gate (G0 plus lane plus proof) plus G3 (EVIDENCE) plus mine plus curate per loop.
+- Script is the checker: gate (SPEC plus lane plus proof) plus DONE (EVIDENCE) plus mine plus curate per loop.
 - Records per-loop JSON under the task's `eval-runs/`. Curate archives small deltas with `--apply`.
 
 ## One loop (drive to green)
@@ -17,11 +17,11 @@
 Each loop the agent does, in order:
 
 1. Run the checker for one loop: `eval <dir> --loops 1 --eval` (no `--apply` yet) and read which gate fails.
-2. Fix G0 first: RESEARCH cites plus Approval (under evals/ the harness signs yes-eval; elsewhere the human affirms and the agent signs yes) plus spec hash binds, `jstack sha` to write hashes.
-3. Fix G1: boot plus type plus lint plus unit green.
-4. Fix G2: journeys plus asserts clean plus shots plus contract plus perf, `proof` green.
-5. Close G3: EVIDENCE.md with 2 consecutive green run IDs plus timestamps, risks, unverified list. Missing or placeholder EVIDENCE fails.
-6. Re-run checker. Only when gate plus G3 pass, run `mine` and `curate --apply` to archive the delta (max 10 lines, max 3 findings).
+2. Fix SPEC first: RESEARCH cites plus Approval (under evals/ the harness signs yes-eval; elsewhere the human affirms and the agent signs yes) plus spec hash binds, `jstack sha` to write hashes.
+3. Fix BUILD: boot plus type plus lint plus unit green.
+4. Fix PROOF: journeys plus asserts clean plus shots plus contract plus perf, `proof` green.
+5. Close DONE: EVIDENCE.md with 2 consecutive green run IDs plus timestamps, risks, unverified list. Missing or placeholder EVIDENCE fails.
+6. Re-run checker. Only when gate plus DONE pass, run `mine` and `curate --apply` to archive the delta (max 10 lines, max 3 findings).
 7. Append loop line to the run report: loop N, gate ok/fail, finding signals, archived files.
 
 ## Stop rules

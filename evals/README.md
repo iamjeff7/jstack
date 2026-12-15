@@ -19,7 +19,7 @@ Eval lane differs because blast radius is zero:
 - Hash binding still enforced. Research, spec, decisions, cites must match sha. Fakery still fails.
 - Eval approval signs as `eval-harness`, with `Delegated-by` and `Window` (7 day expiry). It never claims a human name. Gate still checks `eval-harness`, delegation, and the window.
 - Morning review required before any framework change lands in core, scripts, playbooks. Eval green does not equal framework green.
-- Overnight runs use `node scripts/jstack.mjs gate0 <dir> --eval` only. Same gate code, separate lane. Human lane still needs an explicit human yes.
+- Overnight runs use `node scripts/jstack.mjs spec <dir> --eval` only. Same gate code, separate lane. Human lane still needs an explicit human yes.
 
 ## Layout
 
@@ -28,9 +28,9 @@ Eval lane differs because blast radius is zero:
 
 ## Loop runner
 
-- `node scripts/jstack.mjs eval <dir> --loops 10 --apply` — ten G0-G3 cycles with self-improvement archived.
+- `node scripts/jstack.mjs eval <dir> --loops 10 --apply` — ten SPEC-BUILD-PROOF-DONE cycles with self-improvement archived.
 - `node scripts/jstack.mjs eval <dir> --until 5am --apply` — until 5am local, whichever stop hits first when combined.
-- Each loop: gate (G0 plus lane plus proof) plus G3 EVIDENCE check plus `mine` plus `curate`. Per-loop JSON lands in `.jstack/tasks/<id>/eval-runs/` (flat `.jstack/eval-runs/` for legacy projects).
+- Each loop: gate (SPEC plus lane plus proof) plus DONE EVIDENCE check plus `mine` plus `curate`. Per-loop JSON lands in `.jstack/tasks/<id>/eval-runs/` (flat `.jstack/eval-runs/` for legacy projects).
 - Agent drives to green between checks per `playbooks/eval-loop.md`. Script never promotes to core or playbooks; morning review does.
 
 ## Scoring protocol (baseline, frozen prompts, failure log)

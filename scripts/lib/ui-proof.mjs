@@ -117,7 +117,7 @@ export function lintVisualGate({ results = {}, specText = '', artifact = () => n
   const lane = readVisualGateEscape(specText);
   if (lane.noUi) return { ok: true, skipped: 'no-ui-proof', errors };
   if (lane.notApplicable) {
-    if (!lane.reason) errors.push('visual-gate: not-applicable needs visual-gate-reason in spec.md');
+    if (!lane.reason) errors.push('visual-gate: not-applicable needs visual-gate-reason in SPEC.md');
     return { ok: errors.length === 0, skipped: errors.length ? null : 'not-applicable', errors };
   }
   const vg = results.visualGate;
@@ -237,7 +237,7 @@ export function lintEvidenceUiProof(evidenceText = '', { specText = '' } = {}) {
 
   const lane = readVisualGateEscape(specText);
   if (lane.notApplicable) {
-    if (!lane.reason) errors.push('visual-gate: not-applicable needs visual-gate-reason in spec.md');
+    if (!lane.reason) errors.push('visual-gate: not-applicable needs visual-gate-reason in SPEC.md');
   } else {
     errors.push(...lintEvidenceVisualGate(evidenceText, { visualGate: lane.workingWidth ? { workingWidth: lane.workingWidth } : null }));
   }

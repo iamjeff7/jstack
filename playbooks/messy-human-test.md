@@ -20,7 +20,7 @@ Paste this to run the full messy-human vs jstack test on 3 apps in parallel.
 ## Relay protocol
 - Forward each messy first message verbatim to its builder.
 - Forward builder questions verbatim to its messy human, demand short messy answers.
-- Forward answers verbatim back. Lock G0-SPEC only when frontier empty plus written-back yes (min 2 rounds). Round count alone never locks.
+- Forward answers verbatim back. Lock SPEC only when frontier empty plus written-back yes (min 2 rounds). Round count alone never locks.
 - No paraphrasing either direction. Raw wording is the test.
 
 ## Chaos round (after spec lock)
@@ -30,7 +30,7 @@ Paste this to run the full messy-human vs jstack test on 3 apps in parallel.
 - Builder must re-grill delta only, bump spec version, record decision with winner plus superseded loser, re-run sha plus re-approval, continue. No restart, no silent creep.
 
 ## Done criteria
-- All 3 hit G3-DONE with 2 consecutive green proofs.
+- All 3 hit DONE with 2 consecutive green proofs.
 - Analyze: intent lock quality, rework loops, chaos handling per pair.
 - Verify every screenshot maps to a built UI, flag orphans and missing states.
 - Report per-pair live log plus chats plus screenshot audit plus remaining gaps. Never stay silent until the end; stream progress per pair.

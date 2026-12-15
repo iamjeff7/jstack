@@ -1,6 +1,6 @@
 # RESEARCH.md (per-task, lives in `<project>/.jstack/tasks/<id>/`, gitignored)
 
-Gate `scripts/gate-g0.mjs` checks required headings below.
+Gate `scripts/gate-spec.mjs` checks required headings below.
 
 ## Destination
 
@@ -20,7 +20,7 @@ Commit or date per cited area. Humans use this to judge staleness. Gate does not
 
 ## Flow
 
-How data moves today. Where the change lands. Sequence in 5 steps max. Prompt chaining: G0 research -> spec -> G1 build -> G2 proof -> G3 evidence, one gate at a time.
+How data moves today. Where the change lands. Sequence in 5 steps max. Prompt chaining: SPEC research -> SPEC.md -> BUILD -> PROOF -> DONE evidence, one gate at a time.
 
 ## Task DAG (only when parallel lanes)
 
@@ -65,14 +65,14 @@ Work ruled beyond the destination. Closed, never graduates. Returns only if the 
 The human never edits this section by hand. The agent records approval after an explicit yes in chat.
 
 Human lane:
-1. List the relative paths to review: RESEARCH.md, spec.md, PLAN.md, DECISIONS.md.
+1. List the relative paths to review: RESEARCH.md, SPEC.md, PLAN.md, DECISIONS.md.
 2. Encourage the human to read them, then ask for affirmation with a normal chat prompt or the host's interactive question tool.
 3. Only after an explicit yes, write (use `git config user.name` for By, or ask):
 Approved: yes
 Date: YYYY-MM-DD
 By: <human name>
 4. Run `node scripts/jstack.mjs sha <projectDir>`. Add CITE lines first, then `node scripts/jstack.mjs sha <projectDir> --sync` rewrites RESEARCH, SPEC and DECISIONS in dependency order (RESEARCH is excluded from its own hash, the others are not). It preserves Approved, Date and By.
-5. Cites are `path:line`. `.../path/file.sql:36` resolves from the project root; other paths resolve from the task workdir, then the project root. gate0 rejects an unresolved cite and prints the full expected path before the approval round.
+5. Cites are `path:line`. `.../path/file.sql:36` resolves from the project root; other paths resolve from the task workdir, then the project root. spec rejects an unresolved cite and prints the full expected path before the approval round.
 RESEARCH: <sha>
 SPEC: <sha>
 DECISIONS: <sha>

@@ -16,7 +16,7 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
 
 0. Bootstrap state first. On attach to any project:
     - Run `node <jstack>/scripts/jstack.mjs task list <projectDir>`. If no task exists, derive a slug from the human's ask yourself and run `task start <projectDir> --from-prompt "<verbatim ask>"`. Never ask the human to name a task.
-    - State lives in `<projectDir>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, spec.md, EVIDENCE.md, proof/. Project-level: STATUS.md (active task table) and DECISIONS.md. Legacy flat layout resolves as task `legacy`; migrate with `jstack migrate`.
+    - State lives in `<projectDir>/.jstack/tasks/<id>/`: TASK.md, RESEARCH.md, PLAN.md, PROGRESS.md, SPEC.md, EVIDENCE.md, proof/. Project-level: STATUS.md (active task table) and DECISIONS.md. Legacy flat layout resolves as task `legacy`; migrate with `jstack migrate`.
     - Side task: code edits happen in the worktree, jstack state stays in the main project. Run jstack with the main project path, or load env from `task env <id>`.
     - Shared explainers: `.jstack/explainers/` is one notebook. Side tasks write only `.jstack/tasks/<id>/explainers/`, then `task close <id> --promote-explainer` at the end. Conflict refuses unless forced.
     - Brownfield explainers: `jstack explainer promote <projectDir> [--task <id>]` lists obvious `*explainer*` moves and other HTML candidates; add `--explainer <path>` per candidate and `--apply` to move. `jstack migrate` reports the same candidates on dry run.
@@ -26,7 +26,7 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
     - After every jstack command, relay its `next:` line as the next action. Silent suggestions are a bug.
 1. Resolve the `jstack` reference path. If none is registered, ask the user for the repo path.
 2. Read `AGENTS.md` there first, then the routing step below.
-   If invoked with no assignment: if a project is attached, run `node <jstack>/scripts/jstack.mjs` there and show its suggestion list as short bullets. If no project, say ready and list what you can do: task start/list/show/env/template/set/close, gate/gate0/proof/mine/curate/next. Ask for the task and project path. Never invent task types or routes.
+   If invoked with no assignment: if a project is attached, run `node <jstack>/scripts/jstack.mjs` there and show its suggestion list as short bullets. If no project, say ready and list what you can do: task start/list/show/env/template/set/close, gate/spec/proof/mine/curate/next. Ask for the task and project path. Never invent task types or routes.
 3. Route the task (slice-loop step 0). Official routes, no others: single slice (bug or one coherent change), parallel lanes (separable work, `## Task DAG`), council of models (no automatic eval), super team loop (large change). Record the route in DECISIONS.md.
    Brownfield repos add `playbooks/brownfield.md` restraint: minimal diff,
    existing patterns with `file:line` cites, blast-radius check.
@@ -35,7 +35,7 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
    `.jstack/explainers/<topic>/`.
 4. Grill intent (slice-loop 1/11/12): max 3 short questions per round with a
    recommended answer each, minimum 2 rounds, round 2 challenges round 1.
-   Facts come from subagents, decisions belong to the human. Lock G0 only on
+   Facts come from subagents, decisions belong to the human. Lock SPEC only on
    explicit human yes with an empty frontier. After the yes, list relative paths
    for the human to read and write the Approval block from `jstack sha` output.
    Never write Approval before the yes.

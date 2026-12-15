@@ -5,7 +5,7 @@
 Used when testing the workflow with a simulated messy human. Calm single-round answers proved nothing.
 
 ## Required chaos, every validation run
-- Mid-build scope change: after G0-SPEC locks, the messy human adds 1 feature and removes 1.
+- Mid-build scope change: after SPEC locks, the messy human adds 1 feature and removes 1.
   Builder must re-grill only the delta, update spec, and continue. No full restart.
 - Conflicting answer: the messy human contradicts 1 earlier answer during build.
   Builder must surface the conflict, ask which wins, and record the decision.

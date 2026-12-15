@@ -52,7 +52,7 @@ Claude Code:
 Same flow either way: grill, spec, build, proof, evidence against the
 current repo. Project state (`.jstack/tasks/<id>/`, `STATUS.md`, `DECISIONS.md`,
 project-level `.jstack/explainers/`, per-task `.jstack/tasks/<id>/prototypes/`)
-lives in the repo, never in jstack. Legacy flat state (`spec.md`, `EVIDENCE.md`
+lives in the repo, never in jstack. Legacy flat state (`SPEC.md`, `EVIDENCE.md`
 at root) migrates with `jstack migrate`; `jstack explainer promote` moves
 obvious explainer HTML into the shared notebook. The `/` vs `@` difference is
 just how each harness invokes skills.

@@ -102,7 +102,7 @@ function uiProofEscape(t) {
   if (lane.noUi && !lane.evidenceOnly && lane.reason) return { ok: true, mode: 'no-ui-proof', errors: [] };
   if (lane.evidenceOnly && !lane.noUi) {
     const errors = [];
-    if (!lane.reason) errors.push('ui-proof: evidence-only needs ui-proof-reason in spec.md');
+    if (!lane.reason) errors.push('ui-proof: evidence-only needs ui-proof-reason in SPEC.md');
     const evidence = fs.existsSync(t.evidencePath) ? fs.readFileSync(t.evidencePath, 'utf8') : '';
     if (!evidence) errors.push('missing EVIDENCE.md for the evidence-only UI lane');
     else errors.push(...lintEvidenceUiProof(evidence, { specText: spec }));
@@ -151,6 +151,7 @@ try {
   );
   const t = resolveTask(project, rest);
   const deliverableId = opts.deliverable ? String(opts.deliverable).toUpperCase() : null;
+  const specName = path.basename(t.specPath);
 
   if (sub === 'start') {
     if (!deliverableId) throw new TaskError('subtask start needs --deliverable <D>', 'args');
@@ -158,19 +159,19 @@ try {
     if (!prompt) throw new TaskError('subtask start needs --from-prompt "<ask>"', 'args');
     let parsed = readDeliverables(t.taskFile);
     if (!parsed.present) {
-      ensureDeliverablesSection(t.taskFile, { id: 'D1', outcome: prompt, spec: 'spec.md' });
+      ensureDeliverablesSection(t.taskFile, { id: 'D1', outcome: prompt, spec: specName });
       parsed = readDeliverables(t.taskFile);
     }
     let d = findDeliverable(parsed, deliverableId);
     if (!d && deliverableId === 'D1' && parsed.deliverables.length === 0) {
-      addDeliverable(t.taskFile, { id: 'D1', outcome: prompt, spec: 'spec.md' });
+      addDeliverable(t.taskFile, { id: 'D1', outcome: prompt, spec: specName });
       parsed = readDeliverables(t.taskFile);
       d = findDeliverable(parsed, deliverableId);
     }
     if (!d) throw new TaskError(`deliverable not found: ${deliverableId} (add it to TASK.md ## Deliverables)`, 'deliverable');
     if (d.status === 'DONE') throw new TaskError(`deliverable ${d.id} is DONE; open a new deliverable before starting more work`, 'refused');
     const id = nextSubtaskId(parsed, d.id);
-    const spec = typeof opts.spec === 'string' ? opts.spec : 'spec.md';
+    const spec = typeof opts.spec === 'string' ? opts.spec : specName;
     const outcome = oneLine(opts.name || prompt, 120);
     const slug = slugify(opts.name || prompt, { maxWords: 5 }).replace(/^\d{4}-\d{2}-\d{2}-/, '');
     addSubtask(t.taskFile, d.id, { id, outcome, spec });

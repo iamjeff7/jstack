@@ -8,11 +8,11 @@
  *
  *   ### D1: one-line outcome
  *   Status: OPEN
- *   Spec: spec.md#problem
+ *   Spec: SPEC.md#problem
  *
  *   #### D1.1: one-line outcome
  *   Status: OPEN
- *   Spec: spec.md#problem
+ *   Spec: SPEC.md#problem
  *
  * A task without the section keeps today's behavior: one implicit deliverable.
  */
@@ -215,7 +215,7 @@ export function setDeliverableStatus(taskFile, id, status) {
 }
 
 /* Append a sub-task under its deliverable heading. */
-export function addSubtask(taskFile, deliverableId, { id, outcome, spec = 'spec.md' }) {
+export function addSubtask(taskFile, deliverableId, { id, outcome, spec = 'SPEC.md' }) {
   const want = String(deliverableId).toUpperCase();
   const lines = fs.readFileSync(taskFile, 'utf8').split(/\r?\n/);
   const visible = visibleLines(lines);
@@ -234,7 +234,7 @@ export function addSubtask(taskFile, deliverableId, { id, outcome, spec = 'spec.
 }
 
 /* Append a deliverable to an existing section. */
-export function addDeliverable(taskFile, { id = 'D1', outcome = 'task outcome', spec = 'spec.md' } = {}) {
+export function addDeliverable(taskFile, { id = 'D1', outcome = 'task outcome', spec = 'SPEC.md' } = {}) {
   const lines = fs.readFileSync(taskFile, 'utf8').split(/\r?\n/);
   const visible = visibleLines(lines);
   const start = visible.findIndex((l) => /^##\s+Deliverables\s*$/.test(l));
@@ -248,7 +248,7 @@ export function addDeliverable(taskFile, { id = 'D1', outcome = 'task outcome', 
 }
 
 /* Add the section to a task that predates deliverables. Caller opts in. */
-export function ensureDeliverablesSection(taskFile, { id = 'D1', outcome = 'task outcome', spec = 'spec.md' } = {}) {
+export function ensureDeliverablesSection(taskFile, { id = 'D1', outcome = 'task outcome', spec = 'SPEC.md' } = {}) {
   const text = fs.readFileSync(taskFile, 'utf8');
   if (parseDeliverables(text).present) return parseDeliverables(text);
   const lines = text.split(/\r?\n/);
