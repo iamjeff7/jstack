@@ -75,6 +75,25 @@ test('subtask close refuses open required steps and missing proof', () => {
   assert.match(evidence, /D1\.1: archived/);
 });
 
+test('subtask add-deliverable needs an explicit request and extends the allowlist', () => {
+  const project = tempDir();
+  makeTask(project, { deliverables: 'D1' });
+  const missing = run(['subtask', 'add-deliverable', project, '--task', 'demo', '--deliverable', 'D2a'], { expect: 1 });
+  assert.match(JSON.stringify(missing.json), /explicit human request/);
+
+  const added = run(['subtask', 'add-deliverable', project, '--task', 'demo', '--deliverable', 'D2a', '--from-prompt', 'add deliverable D2a for metrics']);
+  assert.equal(added.code, 0, added.stdout);
+  assert.deepEqual(added.json.authorized, ['D1', 'D2A']);
+  const task = fs.readFileSync(taskFile(project), 'utf8');
+  assert.match(task, /- Authorized deliverables: D1, D2A/);
+  assert.match(task, /### D2A: add deliverable D2a for metrics/);
+
+  const adopt = run(['subtask', 'add-deliverable', project, '--task', 'demo', '--deliverable', 'D2a', '--from-prompt', 'keep the D2a work you already added']);
+  assert.equal(adopt.code, 0, adopt.stdout);
+  assert.equal(adopt.json.adopted, true);
+  assert.equal(adopt.json.state.filter((d) => d.id === 'D2A').length, 1);
+});
+
 test('subtask start creates D1 for a task with no Deliverables section', () => {
   const project = tempDir();
   makeTask(project, { deliverables: null });

@@ -15,6 +15,7 @@ test('task start writes the Deliverables section from the template', () => {
   assert.equal(fs.existsSync(path.join(dir, 'PROGRESS.md')), false);
   const text = fs.readFileSync(taskFile, 'utf8');
   assert.match(text, /## Deliverables/);
+  assert.match(text, /- Authorized deliverables: D1/);
   assert.match(text, /### D1: demo task/);
   assert.match(text, /Status: OPEN/);
   assert.match(text, /## Tasks/);

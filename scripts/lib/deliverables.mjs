@@ -28,18 +28,29 @@ const SUBTASK_HEADING = /^####\s+(D\d+[A-Za-z]?\.\d+)\s*:\s*(.*)$/;
 const UNIT_HEADING = /^#####\s+(D\d+[A-Za-z]?\.\d+\.\d+)\s*:\s*(.*)$/;
 const STATUS_LINE = /^\s*Status:\s*(\S+)\s*$/i;
 const SPEC_LINE = /^\s*Spec:\s*(.*)$/i;
+const AUTHORIZED_LINE = /^-\s*Authorized deliverables:\s*(.*)$/im;
+const FIELD_LINE = /^\s*(?:[-*]\s*)?([A-Z][A-Za-z ]*):\s*(\S.*)$/;
+const ALLOWED_FIELDS = new Set(['status', 'spec', 'authorized deliverables']);
 
 export function parseDeliverables(text) {
-  const lines = String(text || '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/);
+  const raw = String(text || '');
+  const authMatch = raw.match(AUTHORIZED_LINE);
+  const authorized = authMatch
+    ? authMatch[1].split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
+    : ['D1'];
+  const lines = raw.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/);
   const start = lines.findIndex((l) => /^##\s+Deliverables\s*$/.test(l));
-  if (start < 0) return { present: false, implicit: true, deliverables: [] };
+  if (start < 0) return { present: false, implicit: true, deliverables: [], authorized, unknownFields: [] };
   let end = lines.findIndex((l, i) => i > start && /^##\s+/.test(l));
   if (end < 0) end = lines.length;
   const deliverables = [];
+  const unknownFields = [];
   let cur = null;
   let sub = null;
   let unit = null;
   for (const line of lines.slice(start + 1, end)) {
+    const field = line.match(FIELD_LINE);
+    if (field && !ALLOWED_FIELDS.has(field[1].toLowerCase())) unknownFields.push(field[1].trim());
     let m = line.match(DELIVERABLE_HEADING);
     if (m) {
       cur = { id: m[1].toUpperCase(), outcome: m[2].trim(), status: 'OPEN', spec: null, subtasks: [] };
@@ -81,7 +92,7 @@ export function parseDeliverables(text) {
       else if (cur) cur.spec = m[1].trim();
     }
   }
-  return { present: true, implicit: false, deliverables };
+  return { present: true, implicit: false, deliverables, authorized, unknownFields };
 }
 
 export function readDeliverables(taskFile) {
@@ -152,7 +163,18 @@ export function nextUnitId(parsed, subtaskId) {
 export function validateDeliverables(parsed) {
   const errors = [];
   const seen = new Set();
+  // Template integrity: the Deliverables section accepts only headings plus
+  // Status:/Spec:. Any other "Label: value" line is agent drift (Why DONE:,
+  // Why OPEN:, Commit:, ...) and fails the gate.
+  for (const field of [...new Set(parsed.unknownFields || [])]) {
+    errors.push(`unexpected field in Deliverables: "${field}:" (allowed: Status:, Spec:)`);
+  }
+  // Scope integrity: a new deliverable exists only after an explicit human
+  // request recorded by `jstack subtask add-deliverable`, which extends the
+  // Authorized deliverables line in TASK.md.
+  const authorized = new Set((parsed.authorized || ['D1']).map((id) => String(id).toUpperCase()));
   for (const d of parsed.deliverables) {
+    if (!authorized.has(d.id)) errors.push(`deliverable ${d.id} is not authorized (add it only via jstack subtask add-deliverable after an explicit human request)`);
     if (seen.has(d.id)) errors.push(`duplicate deliverable id: ${d.id}`);
     seen.add(d.id);
     if (!['OPEN', 'DONE'].includes(d.status)) errors.push(`deliverable ${d.id}: status must be OPEN or DONE, got ${d.status}`);
@@ -325,6 +347,21 @@ export function addDeliverable(taskFile, { id = 'D1', outcome = 'task outcome', 
   lines.splice(end, 0, '', `### ${id}: ${outcome}`, 'Status: OPEN', `Spec: ${spec}`);
   fs.writeFileSync(taskFile, lines.join('\n'));
   return true;
+}
+
+/* Replace the authorized deliverables allowlist in TASK.md metadata. */
+export function setAuthorizedDeliverables(taskFile, ids) {
+  const list = [...new Set((ids || []).map((id) => String(id).toUpperCase()).filter(Boolean))];
+  const line = `- Authorized deliverables: ${list.join(', ')}`;
+  const text = fs.readFileSync(taskFile, 'utf8');
+  if (AUTHORIZED_LINE.test(text)) {
+    fs.writeFileSync(taskFile, text.replace(/^-\s*Authorized deliverables:.*$/im, line));
+  } else {
+    const lines = text.split(/\r?\n/);
+    const proof = lines.findIndex((l) => /^-\s*Proof:/i.test(l));
+    lines.splice(proof >= 0 ? proof + 1 : 1, 0, line);
+    fs.writeFileSync(taskFile, lines.join('\n'));
+  }
 }
 
 /* Add the section to a task that predates deliverables. Caller opts in. */

@@ -44,4 +44,6 @@ Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>
 ## Rules
 
 Research first. Small slices. Enforce with exit codes, not prose.
+
+TASK.md `## Deliverables` is template-locked: each entry has only its heading, `Status:` and `Spec:`. Never add `Why DONE:`, `Why OPEN:`, `Commit:` or any other field; the gate fails on them. Never add a `### D<n>` deliverable unless the human explicitly asks in chat ("add a new deliverable", "add deliverable D2a"). The only legal path is `jstack subtask add-deliverable <project> --task <id> --deliverable <D2a> --from-prompt "<explicit request>"`, which extends the `Authorized deliverables:` line in TASK.md metadata. The gate fails on any deliverable outside that allowlist. Sub-tasks and units still come from `jstack subtask start`.
 Push policy: this repository allows pushing `main` directly. Feature branches are optional, not required.
