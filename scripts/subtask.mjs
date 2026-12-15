@@ -17,8 +17,8 @@ import {
 } from './lib/task.mjs';
 import {
   addDeliverable, addSubtask, addUnit, ensureDeliverablesSection, findDeliverable, findSubtask,
-  findUnit, nextSubtaskId, nextUnitId, readDeliverables, setAuthorizedDeliverables,
-  setDeliverableStatus, summary,
+  findUnit, nextSubtaskId, nextUnitId, readDeliverables, recomputeStatuses,
+  setAuthorizedDeliverables, setDeliverableStatus, summary,
 } from './lib/deliverables.mjs';
 import { lintEvidenceUiProof, lintProofVisuals, readUiProofEscape } from './lib/ui-proof.mjs';
 
@@ -198,16 +198,16 @@ try {
       d = findDeliverable(parsed, deliverableId);
     }
     if (!d) throw new TaskError(`deliverable not found: ${deliverableId} (add it to TASK.md ## Deliverables)`, 'deliverable');
-    if (d.status === 'DONE') throw new TaskError(`deliverable ${d.id} is DONE; open a new deliverable before starting more work`, 'refused');
     if (opts.unit) {
       const hit = findSubtask(parsed, opts.unit);
       if (!hit || hit.deliverable.id !== d.id) throw new TaskError(`sub-task ${opts.unit} is not under deliverable ${d.id}`, 'notfound');
-      if (hit.subtask.status === 'DONE') throw new TaskError(`sub-task ${hit.subtask.id} is DONE; open a new sub-task before starting more units`, 'refused');
       const id = nextUnitId(parsed, hit.subtask.id);
       const spec = typeof opts.spec === 'string' ? opts.spec : specName;
       const outcome = oneLine(opts.name || prompt, 120);
       const slug = slugify(opts.name || prompt, { maxWords: 5 }).replace(/^\d{4}-\d{2}-\d{2}-/, '');
       addUnit(t.taskFile, hit.subtask.id, { id, outcome, spec });
+      setDeliverableStatus(t.taskFile, id, 'IN_PROGRESS');
+      recomputeStatuses(t.taskFile);
       const steps = promptSteps(prompt);
       appendBlock(t.progressPath, [
         `## ${new Date().toISOString().slice(0, 10)} ${id} ${slug}`,
@@ -232,6 +232,8 @@ try {
     const outcome = oneLine(opts.name || prompt, 120);
     const slug = slugify(opts.name || prompt, { maxWords: 5 }).replace(/^\d{4}-\d{2}-\d{2}-/, '');
     addSubtask(t.taskFile, d.id, { id, outcome, spec });
+    setDeliverableStatus(t.taskFile, id, 'IN_PROGRESS');
+    recomputeStatuses(t.taskFile);
     const steps = promptSteps(prompt);
     appendBlock(t.progressPath, [
       `## ${new Date().toISOString().slice(0, 10)} ${id} ${slug}`,
@@ -340,18 +342,13 @@ try {
         evidenceIndex(t, d.id, target.id);
       }
       setDeliverableStatus(t.taskFile, target.id, 'DONE');
-      if (parent) {
-        parsed = readDeliverables(t.taskFile);
-        const hit = findSubtask(parsed, parent.id);
-        if (hit && (hit.subtask.units || []).every((u) => u.status === 'DONE')) {
-          setDeliverableStatus(t.taskFile, parent.id, 'DONE');
-        }
-      }
     }
+    recomputeStatuses(t.taskFile);
     parsed = readDeliverables(t.taskFile);
     d = findDeliverable(parsed, d.id);
-    const allDone = d.subtasks.every((s) => s.status === 'DONE');
-    if (allDone && (tags ? tags.tags.has(d.id) : lane.ok)) {
+    // A deliverable with no sub-tasks has no children to derive from: closing it
+    // directly marks it DONE once proof passes.
+    if (!d.subtasks.length && (tags ? tags.tags.has(d.id) : lane.ok)) {
       setDeliverableStatus(t.taskFile, d.id, 'DONE');
     }
     parsed = readDeliverables(t.taskFile);

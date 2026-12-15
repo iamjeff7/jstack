@@ -16,7 +16,7 @@ function checkCycle(project, id) {
   fs.writeFileSync(file, lines.join('\n'));
 }
 
-test('subtask start derives IDs, opens progress and evidence, and refuses a DONE deliverable', () => {
+test('subtask start derives IDs and opens progress, and a DONE deliverable accepts new work', () => {
   const project = tempDir();
   makeTask(project, { deliverables: 'D1' });
   writeProof(project);
@@ -41,13 +41,15 @@ test('subtask start derives IDs, opens progress and evidence, and refuses a DONE
   assert.equal(show.code, 0);
   assert.equal(show.json.deliverables[0].subtasks.length, 2);
 
-  // Close both, then the deliverable is DONE and start refuses.
+  // Close both, then a new started child downgrades the DONE deliverable.
   checkCycle(project, 'D1.1');
   checkCycle(project, 'D1.2');
   assert.equal(run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.1']).code, 0);
   assert.equal(run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.2']).code, 0);
-  const refused = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'more work'], { expect: 1 });
-  assert.match(JSON.stringify(refused.json), /DONE/);
+  const restarted = run(['subtask', 'start', project, '--task', 'demo', '--deliverable', 'D1', '--from-prompt', 'more work']);
+  assert.equal(restarted.code, 0, restarted.stdout);
+  assert.equal(restarted.json.subtask, 'D1.3');
+  assert.equal(restarted.json.state[0].status, 'IN_PROGRESS');
 });
 
 test('subtask close refuses open required steps and missing proof', () => {
@@ -169,8 +171,9 @@ test('subtask close requires --unit while several units are open, then closes pa
   checkCycle(project, 'D1.1');
   assert.equal(run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--unit', 'D1.1.1']).code, 0);
   const mid = run(['subtask', 'show', project, '--task', 'demo', '--deliverable', 'D1']);
-  assert.equal(mid.json.deliverables[0].status, 'OPEN');
-  assert.deepEqual(mid.json.deliverables[0].subtasks[0].units.map((u) => u.status), ['DONE', 'OPEN']);
+  assert.equal(mid.json.deliverables[0].status, 'IN_PROGRESS');
+  assert.equal(mid.json.deliverables[0].subtasks[0].status, 'IN_PROGRESS');
+  assert.deepEqual(mid.json.deliverables[0].subtasks[0].units.map((u) => u.status), ['DONE', 'IN_PROGRESS']);
   const parent = run(['subtask', 'close', project, '--task', 'demo', '--deliverable', 'D1', '--subtask', 'D1.1']);
   assert.equal(parent.code, 0, parent.stdout);
   assert.equal(parent.json.deliverableStatus, 'DONE');

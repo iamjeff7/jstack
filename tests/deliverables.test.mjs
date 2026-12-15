@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
-  addUnit, findUnit, knownIds, nextUnitId, parseDeliverables,
-  setAuthorizedDeliverables, setDeliverableStatus, summary, validateDeliverables,
+  addSubtask, addUnit, deriveStatus, findUnit, knownIds, nextUnitId, parseDeliverables,
+  recomputeStatuses, setAuthorizedDeliverables, setDeliverableStatus, summary, validateDeliverables,
 } from '../scripts/lib/deliverables.mjs';
 import { tempDir, write } from './helpers.mjs';
 
@@ -129,6 +129,54 @@ test('addUnit inserts a unit under the named sub-task only', () => {
 test('summary nests units inside their sub-task', () => {
   const s = summary(parseDeliverables(TREE));
   assert.deepEqual(s[0].subtasks[0].units.map((u) => u.id), ['D1.1.1']);
+});
+
+test('deriveStatus applies DONE, IN_PROGRESS, PARTIAL then OPEN in order', () => {
+  assert.equal(deriveStatus([]), 'OPEN');
+  assert.equal(deriveStatus([{ status: 'DONE' }, { status: 'DONE' }]), 'DONE');
+  assert.equal(deriveStatus([{ status: 'DONE' }, { status: 'IN_PROGRESS' }]), 'IN_PROGRESS');
+  assert.equal(deriveStatus([{ status: 'DONE' }, { status: 'IN_PROGRESS' }, { status: 'OPEN' }]), 'IN_PROGRESS');
+  assert.equal(deriveStatus([{ status: 'DONE' }, { status: 'OPEN' }]), 'PARTIAL');
+  assert.equal(deriveStatus([{ status: 'DONE' }, { status: 'PARTIAL' }]), 'PARTIAL');
+  assert.equal(deriveStatus([{ status: 'OPEN' }, { status: 'OPEN' }]), 'OPEN');
+});
+
+test('recomputeStatuses derives parent statuses and downgrades on a new child', () => {
+  const file = taskFile();
+  setDeliverableStatus(file, 'D1.1.1', 'DONE');
+  const partial = recomputeStatuses(file);
+  assert.equal(partial.deliverables[0].subtasks[0].status, 'DONE');
+  assert.equal(partial.deliverables[0].status, 'PARTIAL');
+
+  setDeliverableStatus(file, 'D1.2', 'DONE');
+  assert.equal(recomputeStatuses(file).deliverables[0].status, 'DONE');
+
+  assert.equal(addSubtask(file, 'D1', { id: 'D1.3', outcome: 'new cycle' }), true);
+  setDeliverableStatus(file, 'D1.3', 'IN_PROGRESS');
+  const downgraded = recomputeStatuses(file);
+  assert.equal(downgraded.deliverables[0].status, 'IN_PROGRESS');
+  assert.deepEqual(validateDeliverables(downgraded), []);
+});
+
+test('validateDeliverables checks IN_PROGRESS and PARTIAL consistency', () => {
+  const good = parseDeliverables(TREE
+    .replace('### D1: top outcome\nStatus: OPEN', '### D1: top outcome\nStatus: PARTIAL')
+    .replace('#### D1.1: first cycle\nStatus: OPEN', '#### D1.1: first cycle\nStatus: DONE')
+    .replace('##### D1.1.1: first finer unit\nStatus: OPEN', '##### D1.1.1: first finer unit\nStatus: DONE'));
+  assert.deepEqual(validateDeliverables(good), []);
+
+  const badProgress = parseDeliverables(TREE
+    .replace('#### D1.1: first cycle\nStatus: OPEN', '#### D1.1: first cycle\nStatus: IN_PROGRESS'));
+  assert.ok(validateDeliverables(badProgress).some((e) => /D1\.1 is IN_PROGRESS but has no started units/.test(e)));
+
+  const badPartial = parseDeliverables(TREE
+    .replace('### D1: top outcome\nStatus: OPEN', '### D1: top outcome\nStatus: PARTIAL'));
+  assert.ok(validateDeliverables(badPartial).some((e) => /D1 is PARTIAL but needs at least one DONE and one OPEN\/PARTIAL sub-task/.test(e)));
+});
+
+test('setDeliverableStatus rejects an unknown status', () => {
+  const file = taskFile();
+  assert.throws(() => setDeliverableStatus(file, 'D1', 'MAYBE'), /invalid status MAYBE/);
 });
 
 function readFile(file) {

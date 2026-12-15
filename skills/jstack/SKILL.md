@@ -45,7 +45,7 @@ You run delivery. The framework lives in the `jstack` reference. Read it, never 
    before/after visual gate at the working width, risks, unverified list.
 6. Gate before done: `node <jstack>/scripts/jstack.mjs gate <projectDir>`.
    On failure open `references/gate-errors.md`, load the named doc, fix, rerun.
-   TASK.md `## Deliverables` is template-locked: only heading, `Status:`, `Spec:`. Never add `Why DONE:`, `Why OPEN:`, `Commit:` or other fields. Never add a deliverable on your own: only when the human explicitly says so in chat ("add a new deliverable", "add deliverable D2a"), run `jstack subtask add-deliverable <projectDir> --task <id> --deliverable <D2a> --from-prompt "<their exact request>"`. It extends the `Authorized deliverables:` allowlist; the gate fails on any deliverable outside it.
+   TASK.md `## Deliverables` is template-locked: only heading, `Status:`, `Spec:`. Status is `OPEN`, `IN_PROGRESS`, `PARTIAL` or `DONE`; parent status derives from children on start/close. Never add `Why DONE:`, `Why OPEN:`, `Commit:` or other fields. Never add a deliverable on your own: only when the human explicitly says so in chat ("add a new deliverable", "add deliverable D2a"), run `jstack subtask add-deliverable <projectDir> --task <id> --deliverable <D2a> --from-prompt "<their exact request>"`. It extends the `Authorized deliverables:` allowlist; the gate fails on any deliverable outside it.
 
 ## Skills
 

@@ -19,7 +19,7 @@
 
 ## Deliverables
 
-Acceptance units. One deliverable per outcome: D1 by default; further deliverables only after an explicit human request. A sub-task is one bounded work cycle toward exactly one deliverable, id `<deliverable>.<n>` (D2a.1). A unit is a finer work unit under one sub-task, id `<sub-task>.<n>` (D2a.1.1). A deliverable is DONE only when its required sub-tasks and units are DONE and acceptance is proven; the task closes only when every deliverable is DONE.
+Acceptance units. One deliverable per outcome: D1 by default; further deliverables only after an explicit human request. A sub-task is one bounded work cycle toward exactly one deliverable, id `<deliverable>.<n>` (D2a.1). A unit is a finer work unit under one sub-task, id `<sub-task>.<n>` (D2a.1.1). Status is one of OPEN, IN_PROGRESS, PARTIAL, DONE. A parent's status is derived from its children on start/close: all DONE gives DONE, any IN_PROGRESS gives IN_PROGRESS, a mix of DONE with OPEN/PARTIAL gives PARTIAL, otherwise OPEN. A deliverable is DONE only when its required sub-tasks and units are DONE and acceptance is proven; the task closes only when every deliverable is DONE.
 
 <!-- Template contract. Do not break it: each entry has exactly Heading, Status:, Spec:.
      Never add other fields (Why DONE:, Why OPEN:, Commit:, ...): gate fails.
