@@ -63,7 +63,7 @@ if (del.present) {
     else covered.add(parent.get(id));
   }
   for (const d of del.deliverables) {
-    if (d.status !== 'DONE') delErrors.push(`deliverable OPEN: ${d.id} ${d.outcome || ''}`.trim());
+    if (d.status !== 'DONE') delErrors.push(`deliverable ${d.status}: ${d.id} ${d.outcome || ''}`.trim());
     else if (proofTags && !covered.has(d.id)) delErrors.push(`deliverable ${d.id} is DONE without proof coverage (tag a shot or journey with deliverable: ${d.id})`);
   }
 }

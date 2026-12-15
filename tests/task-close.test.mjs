@@ -8,7 +8,7 @@ test('task close refuses an open deliverable unless --partial records why', () =
   const project = tempDir();
   makeTask(project, { deliverables: 'D1' });
   const refused = run(['task', 'close', project, '--task', 'demo'], { expect: 1 });
-  assert.match(JSON.stringify(refused.json), /deliverable\(s\) still OPEN: D1/);
+  assert.match(JSON.stringify(refused.json), /deliverable\(s\) not DONE: D1 \(OPEN\)/);
 
   const noReason = run(['task', 'close', project, '--task', 'demo', '--partial'], { expect: 1 });
   assert.match(JSON.stringify(noReason.json), /--partial needs --reason/);
@@ -16,7 +16,7 @@ test('task close refuses an open deliverable unless --partial records why', () =
   const partial = run(['task', 'close', project, '--task', 'demo', '--partial', '--reason', 'second goal is deferred']);
   assert.equal(partial.code, 0, partial.stdout);
   const decisions = fs.readFileSync(path.join(project, '.jstack', 'DECISIONS.md'), 'utf8');
-  assert.match(decisions, /Partial close, open deliverables: D1/);
+  assert.match(decisions, /Partial close, not-DONE deliverables: D1 \(OPEN\)/);
   assert.match(decisions, /second goal is deferred/);
   assert.ok(fs.existsSync(path.join(project, '.jstack', 'archive', 'tasks', 'demo')));
 });

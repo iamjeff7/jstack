@@ -300,7 +300,7 @@ try {
     const del = readDeliverables(t.taskFile);
     const openDeliverables = del.present ? del.deliverables.filter((d) => d.status !== 'DONE') : [];
     if (openDeliverables.length && !partial && !abandon) {
-      throw new TaskError(`task close refused: deliverable(s) still OPEN: ${openDeliverables.map((d) => d.id).join(', ')} (finish them, or pass --partial --reason "<why>")`, 'deliverables');
+      throw new TaskError(`task close refused: deliverable(s) not DONE: ${openDeliverables.map((d) => `${d.id} (${d.status})`).join(', ')} (finish them, or pass --partial --reason "<why>")`, 'deliverables');
     }
     const out = withLock(project, () => {
       let merged = false;
@@ -351,7 +351,7 @@ try {
       const explainerNote = promote
         ? ` Explainer promoted: ${promoted.length} file(s)${promotePlan.conflicts.length ? ` (forced over ${promotePlan.conflicts.length} changed shared file(s))` : ''}.`
         : '';
-      const partialNote = partial ? ` Partial close, open deliverables: ${openDeliverables.map((d) => d.id).join(', ') || 'none'}. Reason: ${oneLine(opts.reason)}.` : '';
+      const partialNote = partial ? ` Partial close, not-DONE deliverables: ${openDeliverables.map((d) => `${d.id} (${d.status})`).join(', ') || 'none'}. Reason: ${oneLine(opts.reason)}.` : '';
       appendDecision(project, `[${t.id}] closed ${abandon ? 'abandoned' : (merged ? 'merged' : 'done')} ${new Date().toISOString().slice(0, 10)}${opts.reason ? `: ${oneLine(opts.reason)}` : ''}.${partialNote}${explainerNote} Archive: ${relTo(project, dest)}`);
       return { ok: true, closed: { id: t.id, mode, isolation, merged, abandoned: abandon, explainer: promote ? 'promoted' : 'dropped', archive: relTo(project, dest) }, next: { command: `jstack task list ${project}`, reason: 'task closed; pick or start the next task', safe: true } };
     });

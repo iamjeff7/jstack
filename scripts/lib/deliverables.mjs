@@ -32,6 +32,21 @@ const AUTHORIZED_LINE = /^-\s*Authorized deliverables:\s*(.*)$/im;
 const FIELD_LINE = /^\s*(?:[-*]\s*)?([A-Z][A-Za-z ]*):\s*(\S.*)$/;
 const ALLOWED_FIELDS = new Set(['status', 'spec', 'authorized deliverables']);
 
+export const DELIVERABLE_STATUSES = ['OPEN', 'IN_PROGRESS', 'PARTIAL', 'DONE'];
+
+/* Parent status is derived from children, in this order: all DONE, any
+ * IN_PROGRESS, a DONE/OPEN-or-PARTIAL mix, then OPEN. A node with no children
+ * keeps its own explicit status. */
+export function deriveStatus(children) {
+  const list = children || [];
+  if (!list.length) return 'OPEN';
+  const statuses = list.map((c) => c.status);
+  if (statuses.every((s) => s === 'DONE')) return 'DONE';
+  if (statuses.includes('IN_PROGRESS')) return 'IN_PROGRESS';
+  if (statuses.includes('DONE') && statuses.some((s) => s === 'OPEN' || s === 'PARTIAL')) return 'PARTIAL';
+  return 'OPEN';
+}
+
 export function parseDeliverables(text) {
   const raw = String(text || '');
   const authMatch = raw.match(AUTHORIZED_LINE);
@@ -160,6 +175,25 @@ export function nextUnitId(parsed, subtaskId) {
   return `${hit.subtask.id}.${max + 1}`;
 }
 
+function validateLevelStatus(item, children, label, childLabel, errors) {
+  const statuses = children.map((c) => c.status);
+  if (item.status === 'IN_PROGRESS' && statuses.length && statuses.every((s) => s === 'OPEN')) {
+    errors.push(`${label} ${item.id} is IN_PROGRESS but has no started ${childLabel}`);
+  }
+  if (item.status === 'PARTIAL') {
+    const hasDone = statuses.includes('DONE');
+    const hasOpenOrPartial = statuses.some((s) => s === 'OPEN' || s === 'PARTIAL');
+    if (!hasDone || !hasOpenOrPartial) {
+      const one = childLabel === 'units' ? 'unit' : 'sub-task';
+      errors.push(`${label} ${item.id} is PARTIAL but needs at least one DONE and one OPEN/PARTIAL ${one}`);
+    }
+  }
+  if (item.status === 'DONE') {
+    const open = children.filter((c) => c.status !== 'DONE');
+    if (open.length) errors.push(`${label} ${item.id} is DONE but ${childLabel} are open: ${open.map((c) => c.id).join(', ')}`);
+  }
+}
+
 export function validateDeliverables(parsed) {
   const errors = [];
   const seen = new Set();
@@ -177,27 +211,21 @@ export function validateDeliverables(parsed) {
     if (!authorized.has(d.id)) errors.push(`deliverable ${d.id} is not authorized (add it only via jstack subtask add-deliverable after an explicit human request)`);
     if (seen.has(d.id)) errors.push(`duplicate deliverable id: ${d.id}`);
     seen.add(d.id);
-    if (!['OPEN', 'DONE'].includes(d.status)) errors.push(`deliverable ${d.id}: status must be OPEN or DONE, got ${d.status}`);
+    if (!DELIVERABLE_STATUSES.includes(d.status)) errors.push(`deliverable ${d.id}: status must be OPEN, IN_PROGRESS, PARTIAL or DONE, got ${d.status}`);
     for (const s of d.subtasks) {
       if (seen.has(s.id)) errors.push(`duplicate sub-task id: ${s.id}`);
       seen.add(s.id);
       if (!s.id.startsWith(d.id + '.')) errors.push(`sub-task ${s.id} does not belong to deliverable ${d.id} (want ${d.id}.<n>)`);
-      if (!['OPEN', 'DONE'].includes(s.status)) errors.push(`sub-task ${s.id}: status must be OPEN or DONE, got ${s.status}`);
+      if (!DELIVERABLE_STATUSES.includes(s.status)) errors.push(`sub-task ${s.id}: status must be OPEN, IN_PROGRESS, PARTIAL or DONE, got ${s.status}`);
       for (const u of s.units || []) {
         if (seen.has(u.id)) errors.push(`duplicate unit id: ${u.id}`);
         seen.add(u.id);
         if (!u.id.startsWith(s.id + '.')) errors.push(`unit ${u.id} does not belong to sub-task ${s.id} (want ${s.id}.<n>)`);
-        if (!['OPEN', 'DONE'].includes(u.status)) errors.push(`unit ${u.id}: status must be OPEN or DONE, got ${u.status}`);
+        if (!DELIVERABLE_STATUSES.includes(u.status)) errors.push(`unit ${u.id}: status must be OPEN, IN_PROGRESS, PARTIAL or DONE, got ${u.status}`);
       }
-      if (s.status === 'DONE') {
-        const open = (s.units || []).filter((u) => u.status !== 'DONE');
-        if (open.length) errors.push(`sub-task ${s.id} is DONE but units are open: ${open.map((u) => u.id).join(', ')}`);
-      }
+      validateLevelStatus(s, s.units || [], 'sub-task', 'units', errors);
     }
-    if (d.status === 'DONE') {
-      const open = d.subtasks.filter((s) => s.status !== 'DONE');
-      if (open.length) errors.push(`deliverable ${d.id} is DONE but sub-tasks are open: ${open.map((s) => s.id).join(', ')}`);
-    }
+    validateLevelStatus(d, d.subtasks, 'deliverable', 'sub-tasks', errors);
   }
   return errors;
 }
@@ -270,9 +298,35 @@ function headingLevel(line) {
   return 0;
 }
 
+/* Derive parent statuses from children after every child start/add/close.
+ * Leaf nodes keep their explicit status; only nodes with children are recomputed. */
+export function recomputeStatuses(taskFile) {
+  const parsed = readDeliverables(taskFile);
+  if (!parsed.present) return parsed;
+  const updates = [];
+  for (const d of parsed.deliverables) {
+    for (const s of d.subtasks) {
+      if (!(s.units || []).length) continue;
+      const status = deriveStatus(s.units);
+      if (status !== s.status) updates.push([s.id, status]);
+      s.status = status;
+    }
+    if (!d.subtasks.length) continue;
+    const status = deriveStatus(d.subtasks);
+    if (status !== d.status) updates.push([d.id, status]);
+    d.status = status;
+  }
+  for (const [id, status] of updates) setDeliverableStatus(taskFile, id, status);
+  return updates.length ? readDeliverables(taskFile) : parsed;
+}
+
 /* Replace Status for one deliverable or sub-task, preserving the rest of TASK.md. */
 export function setDeliverableStatus(taskFile, id, status) {
   const want = String(id).toUpperCase();
+  const next = String(status || '').toUpperCase();
+  if (!DELIVERABLE_STATUSES.includes(next)) {
+    throw new Error(`invalid status ${status}: want ${DELIVERABLE_STATUSES.join(', ')}`);
+  }
   const lines = fs.readFileSync(taskFile, 'utf8').split(/\r?\n/);
   const visible = visibleLines(lines);
   const dots = (want.match(/\./g) || []).length;
@@ -287,12 +341,12 @@ export function setDeliverableStatus(taskFile, id, status) {
   if (end < 0) end = lines.length;
   for (let i = at + 1; i < end; i++) {
     if (STATUS_LINE.test(visible[i])) {
-      lines[i] = lines[i].replace(STATUS_LINE, `Status: ${status}`);
+      lines[i] = lines[i].replace(STATUS_LINE, `Status: ${next}`);
       fs.writeFileSync(taskFile, lines.join('\n'));
       return true;
     }
   }
-  lines.splice(at + 1, 0, `Status: ${status}`);
+  lines.splice(at + 1, 0, `Status: ${next}`);
   fs.writeFileSync(taskFile, lines.join('\n'));
   return true;
 }

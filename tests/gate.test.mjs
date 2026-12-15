@@ -51,6 +51,15 @@ test('gate is red while a deliverable is OPEN and green once it is DONE', () => 
   assert.equal(green.json.deliverables.ok, true);
 });
 
+test('gate is red and names the actual status of an IN_PROGRESS deliverable', () => {
+  const project = tempDir();
+  makeGreenProject(project, { deliverables: 'D1' });
+  const file = taskFile(project);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('Status: OPEN', 'Status: IN_PROGRESS'));
+  const red = run(['gate', project, '--task', 'demo'], { expect: 1 });
+  assert.match(JSON.stringify(red.json), /deliverable IN_PROGRESS: D1/);
+});
+
 test('gate accepts proof tagged with a third-level unit', () => {
   const project = tempDir();
   makeGreenProject(project, { deliverables: 'D1' });
