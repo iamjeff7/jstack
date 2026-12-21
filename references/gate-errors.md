@@ -32,7 +32,7 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `research stale:` → cited file changed since approval. Re-research the delta, re-run sha, re-approve.
 - `section empty` → heading with no content. Write the section or cut the scope.
 - `spec research hash differs` → spec cites a different RESEARCH than the file. Re-run sha, fix the cite line.
-- `missing results.json` → run the proof script first, then proof lint. Login wall: use the evidence-only lane (`ui-proof: evidence-only` plus reason, then Viewport, Measured asserts, Console status, Commit under test in EVIDENCE.md), see design/ui-proof.md A1.
+- `missing results.json` → run the proof script first, then proof lint. Login wall: use the evidence-only lane (`ui-proof: evidence-only` plus reason, then Viewport, Measured asserts, Console status, Commit under test in EVIDENCE.md), see design/ui-proof.md A1. No UI at all: write bare `no-ui-proof: true` plus `no-ui-proof-reason: <why>` lines in SPEC.md, no bullet prefix, plus `visual-gate: not-applicable` and `visual-gate-reason: <why>` when no interface is rendered.
 - `ui-proof: evidence-only needs ui-proof-reason` → add the reason to SPEC.md, or switch to scripted proof.
 - `EVIDENCE.md needs "- Viewport:` or `Measured asserts` or `Console status` or `Commit under test` → fill all four evidence-only lane fields with numbers and a real SHA.
 - `missing file:` or `gap in` → proof shots incomplete, see design/ui-proof.md layout rules.
