@@ -4,74 +4,20 @@ import path from 'node:path';
 import test from 'node:test';
 import { editProof, makeTask, png, run, taskFile, tempDir, write, writeProof } from './helpers.mjs';
 
-test('proof-lint accepts deliverable tags and reports a per-deliverable summary', () => {
+test('proof-lint accepts untagged proof and reports shots without deliverable state', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   const out = run(['proof', project, '--task', 'demo']);
   assert.equal(out.code, 0, out.stdout);
-  assert.equal(out.json.deliverables.D1.shots, 5);
-  assert.equal(out.json.deliverables.D1.journeys, 1);
-});
-
-test('proof-lint maps a third-level unit tag to its deliverable', () => {
-  const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  const file = taskFile(project);
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Notes', [
-    '#### D1.1: cycle',
-    'Status: OPEN',
-    'Spec: SPEC.md', '',
-    '##### D1.1.1: unit',
-    'Status: OPEN',
-    'Spec: SPEC.md', '',
-    '## Notes',
-  ].join('\n')));
-  writeProof(project, { deliverable: 'D1.1.1' });
-  const out = run(['proof', project, '--task', 'demo']);
-  assert.equal(out.code, 0, out.stdout);
-  assert.equal(out.json.deliverables.D1.shots, 5);
-});
-
-test('proof-lint fails an unknown deliverable id', () => {
-  const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D9' });
-  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
-  assert.match(JSON.stringify(out.json), /unknown deliverable in proof: D9/);
-});
-
-test('proof-lint fails a DONE deliverable with no proof entry', () => {
-  const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  const file = taskFile(project);
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('Status: OPEN', 'Status: DONE'));
-  writeProof(project, { deliverable: null });
-  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
-  assert.match(JSON.stringify(out.json), /D1 is DONE without any proof entry/);
-});
-
-test('proof-lint keeps backward compatibility without a Deliverables section', () => {
-  const project = tempDir();
-  makeTask(project, { deliverables: null });
-  writeProof(project, { deliverable: null });
-  const out = run(['proof', project, '--task', 'demo']);
-  assert.equal(out.code, 0, out.stdout);
-  assert.deepEqual(out.json.deliverables, {});
-});
-
-test('proof-lint fails a deliverable with journeys but no shot coverage', () => {
-  const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1', views: [] });
-  const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
-  assert.match(JSON.stringify(out.json), /no shot coverage/);
+  assert.equal(out.json.shots, 5);
+  assert.equal(out.json.deliverables, undefined);
 });
 
 test('proof-lint fails a shot without state, a real strategy, or a real proves claim', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => {
     delete r.shots[0].state;
     r.shots[0].strategy = 'mockup';
@@ -86,8 +32,8 @@ test('proof-lint fails a shot without state, a real strategy, or a real proves c
 
 test('proof-lint fails proof without the before/after visual gate', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => { delete r.visualGate; });
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /missing visualGate/);
@@ -95,8 +41,8 @@ test('proof-lint fails proof without the before/after visual gate', () => {
 
 test('proof-lint fails a visual gate whose before/after are not consecutive', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => { r.visualGate.after = r.visualGate.before; });
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /must be consecutive shots/);
@@ -104,8 +50,8 @@ test('proof-lint fails a visual gate whose before/after are not consecutive', ()
 
 test('proof-lint fails a visual gate whose PNG width is not the working width', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  const results = writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  const results = writeProof(project);
   write(path.join(project, '.jstack', 'tasks', 'demo', results.visualGate.after), png(390));
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /PNG width 390 != working width 1440/);
@@ -113,8 +59,8 @@ test('proof-lint fails a visual gate whose PNG width is not the working width', 
 
 test('proof-lint fails a visual gate without embedded before/after images in EVIDENCE', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   const ev = path.join(project, '.jstack', 'tasks', 'demo', 'EVIDENCE.md');
   fs.writeFileSync(ev, fs.readFileSync(ev, 'utf8').split('## Visual gate')[0]);
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
@@ -123,8 +69,8 @@ test('proof-lint fails a visual gate without embedded before/after images in EVI
 
 test('proof-lint allows visual-gate: not-applicable only with a reason', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   const spec = path.join(project, '.jstack', 'tasks', 'demo', 'SPEC.md');
   write(spec, 'visual-gate: not-applicable\n');
   const refused = run(['proof', project, '--task', 'demo'], { expect: 1 });
@@ -136,25 +82,25 @@ test('proof-lint allows visual-gate: not-applicable only with a reason', () => {
 
 test('proof-lint fails a visual gate whose width disagrees with the spec working-width', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   write(path.join(project, '.jstack', 'tasks', 'demo', 'SPEC.md'), 'working-width: 1280\n');
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /does not match spec working-width 1280/);
 });
 
-test('proof-lint passes the corrected box-level D2h.4 proof', () => {
+test('proof-lint passes the corrected box-level proof', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   const out = run(['proof', project, '--task', 'demo']);
   assert.equal(out.code, 0, out.stdout);
 });
 
-test('proof-lint fails D2h.4 case 1 inner-control clipping even when document overflow passes', () => {
+test('proof-lint fails inner-control clipping case 1 even when document overflow passes', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => {
     const e = r.asserts.responsive['390'];
     e.controls[0] = {
@@ -172,10 +118,10 @@ test('proof-lint fails D2h.4 case 1 inner-control clipping even when document ov
   assert.match(text, /asserts\.overflow\[390\] claims true but responsive proof measures 12px/);
 });
 
-test('proof-lint fails D2h.4 case 2 left-edge clipping from flex geometry after a text-only change', () => {
+test('proof-lint fails left-edge clipping case 2 from flex geometry after a text-only change', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => {
     const e = r.asserts.responsive['390'];
     e.controls[0] = {
@@ -193,8 +139,8 @@ test('proof-lint fails D2h.4 case 2 left-edge clipping from flex geometry after 
 
 test('proof-lint fails a responsive proof without per-viewport numbers', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => { delete r.asserts.responsive['768']; });
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /asserts\.responsive\[768\] missing/);
@@ -202,8 +148,8 @@ test('proof-lint fails a responsive proof without per-viewport numbers', () => {
 
 test('proof-lint fails a responsive entry without dialog numbers', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => { delete r.asserts.responsive['390'].dialog; });
   const out = run(['proof', project, '--task', 'demo'], { expect: 1 });
   assert.match(JSON.stringify(out.json), /asserts\.responsive\[390\]\.dialog needs/);
@@ -211,8 +157,8 @@ test('proof-lint fails a responsive entry without dialog numbers', () => {
 
 test('proof-lint fails a worstControl summary that understates the boxes', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => {
     const e = r.asserts.responsive['390'];
     e.controls[0].control.rect.right = e.controls[0].ancestor.rect.right + 18;
@@ -226,8 +172,8 @@ test('proof-lint fails a worstControl summary that understates the boxes', () =>
 
 test('proof-lint skips box-level responsive proof for the no-ui lane', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => { delete r.asserts.responsive; });
   write(path.join(project, '.jstack', 'tasks', 'demo', 'SPEC.md'), 'no-ui-proof: true\nno-ui-proof-reason: backend-only change\n');
   const out = run(['proof', project, '--task', 'demo']);
@@ -236,8 +182,8 @@ test('proof-lint skips box-level responsive proof for the no-ui lane', () => {
 
 test('proof-lint fails a repeated human correction without a new assertion', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => {
     r.humanCorrections = [
       { class: 'inner-control clipping', correction: 'sort label wrapped at 390', assertion: 'control rect within ancestor' },
@@ -250,8 +196,8 @@ test('proof-lint fails a repeated human correction without a new assertion', () 
 
 test('proof-lint accepts a repeated correction once a new assertion is added', () => {
   const project = tempDir();
-  makeTask(project, { deliverables: 'D1' });
-  writeProof(project, { deliverable: 'D1' });
+  makeTask(project);
+  writeProof(project);
   editProof(project, (r) => {
     r.humanCorrections = [
       { class: 'inner-control clipping', correction: 'sort label wrapped at 390', assertion: 'control rect within ancestor' },

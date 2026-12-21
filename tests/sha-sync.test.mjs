@@ -10,7 +10,7 @@ const stripBinds = (text) => text.split('\n').filter((l) => !/^(RESEARCH|SPEC|DE
 
 function projectWithHashes() {
   const project = tempDir();
-  const dir = makeTask(project, { deliverables: null });
+  const dir = makeTask(project);
   write(path.join(dir, 'RESEARCH.md'), [
     '# RESEARCH.md', '',
     '## Approval', '',

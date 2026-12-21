@@ -1,7 +1,7 @@
 /* Shared task-state resolver for jstack scripts. No deps.
- * One task lives at <project>/.jstack/tasks/<id>/ with its own spec, research, plan,
- * progress, evidence, proof and prototypes/<component>/DESIGN.md. DECISIONS.md and
- * STATUS.md stay project-level.
+ * One task lives at <project>/.jstack/tasks/<id>/ with its own spec, research, task,
+ * evidence, proof, optional handoff and prototypes/<component>/DESIGN.md. DECISIONS.md
+ * and STATUS.md stay project-level.
  * Legacy layout (root SPEC.md or spec.md, EVIDENCE.md, proof/, flat .jstack state) resolves as task `legacy`.
  */
 import fs from 'node:fs';
@@ -90,13 +90,49 @@ export function parseTaskFile(file) {
 export function setTaskField(file, key, value) {
   const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
   const re = new RegExp(`^(\\s*-\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:\\s*).*$`, 'i');
-  const at = lines.findIndex((l) => re.test(l));
+  const firstH2 = lines.findIndex((l) => /^##\s/.test(l));
+  const metaEnd = firstH2 < 0 ? lines.length : firstH2;
+  const at = lines.findIndex((l, i) => i < metaEnd && re.test(l));
   if (at >= 0) lines[at] = lines[at].replace(re, `$1${value}`);
   else {
-    const hi = lines.findIndex((l) => /^#\s+/.test(l));
-    lines.splice(hi < 0 ? 0 : hi + 1, 0, `- ${key}: ${value}`);
+    let insert = metaEnd;
+    while (insert > 0 && lines[insert - 1].trim() === '') insert--;
+    lines.splice(insert, 0, `- ${key}: ${value}`);
   }
   fs.writeFileSync(file, lines.join('\n'));
+}
+
+/* Record the agent session id in TASK.md metadata so wrap-up can gather the
+ * chat history across every session of the task. */
+export function appendSessionId(file, sessionId = process.env.OPENCODE_SESSION_ID) {
+  if (!file || !fs.existsSync(file)) return [];
+  const sid = String(sessionId || '').trim();
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  const firstH2 = lines.findIndex((l) => /^##\s/.test(l));
+  const metaEnd = firstH2 < 0 ? lines.length : firstH2;
+  const sessionsRe = /^\s*-\s*Sessions:\s*(.*)$/i;
+  const at = lines.findIndex((l, i) => i < metaEnd && sessionsRe.test(l));
+  const ids = at >= 0
+    ? lines[at].replace(sessionsRe, '$1').split(/[,\s]+/).filter((x) => x && x !== '-')
+    : [];
+  if (at >= 0) {
+    const updated = lines[at].replace(sessionsRe, '$1').trim();
+    const current = updated.split(/[,\s]+/).filter((x) => x && x !== '-');
+    if (updated === '-' || updated === '') ids.length = 0;
+    for (const x of current) if (!ids.includes(x)) ids.push(x);
+  }
+  if (sid && !ids.includes(sid)) {
+    ids.push(sid);
+    const line = `- Sessions: ${ids.join(', ')}`;
+    if (at >= 0) lines[at] = line;
+    else {
+      let insert = metaEnd;
+      while (insert > 0 && lines[insert - 1].trim() === '') insert--;
+      lines.splice(insert, 0, line);
+    }
+    fs.writeFileSync(file, lines.join('\n'));
+  }
+  return ids;
 }
 
 export function activeTaskIds(project) {

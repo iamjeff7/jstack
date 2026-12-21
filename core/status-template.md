@@ -29,4 +29,4 @@ Numbered steps. Each ends with files updated plus verify command. The file alway
 
 ## Reset rule
 
-Safe to reset after any completed step. New session reads STATUS.md first, then the `## Tasks` map in TASK.md, then the active cycle under `## Progress` in TASK.md, then DECISIONS.md. STATUS.md is the pointer a fresh session reads first; TASK.md holds the append-only cycle log, one section per cycle, archived on close, never merged into STATUS.md. History in archive only if needed.
+Safe to reset after any completed step. New session reads STATUS.md first, then TASK.md (`## Tasks`), HANDOFF.md when resuming unfinished work, then DECISIONS.md. STATUS.md is the pointer a fresh session reads first; TASK.md holds the task plan, and HANDOFF.md is overwritten current state when a task spans sessions. History stays in git, EVIDENCE.md, DECISIONS.md, and the task archive only if needed.

@@ -10,7 +10,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
-import { collectProofDeliverables, readDeliverables } from './lib/deliverables.mjs';
 import { lintHumanCorrections, lintProofVisuals, lintResponsiveProof } from './lib/ui-proof.mjs';
 
 const argv = process.argv.slice(2);
@@ -24,33 +23,6 @@ const resultsPath = path.join(proofDir, 'results.json');
 const artifact = (f) => [t.stateDir, proj].map((base) => path.resolve(base, f)).find((p) => fs.existsSync(p)) || null;
 if (!fs.existsSync(resultsPath)) { console.log(JSON.stringify({ ok: false, errors: ['missing results.json'] })); process.exit(1); }
 const results = JSON.parse(fs.readFileSync(resultsPath, 'utf8'));
-// Deliverable mapping: every tagged shot or journey must name a known acceptance unit,
-// and every deliverable with a proof needs shot coverage.
-const del = readDeliverables(t.taskFile);
-const proofTags = collectProofDeliverables(results);
-const delSummary = {};
-const map = new Map();
-for (const d of del.deliverables) {
-  map.set(d.id, d.id);
-  for (const s of d.subtasks) {
-    map.set(s.id, d.id);
-    for (const u of s.units || []) map.set(u.id, d.id);
-  }
-}
-if (!del.present) map.set('D1', 'D1');
-for (const [raw, counts] of Object.entries(proofTags)) {
-  const target = map.get(raw);
-  if (!target) { errors.push(`unknown deliverable in proof: ${raw}`); continue; }
-  const cur = (delSummary[target] = delSummary[target] || { shots: 0, journeys: 0 });
-  cur.shots += counts.shots;
-  cur.journeys += counts.journeys;
-}
-for (const [id, counts] of Object.entries(delSummary)) {
-  if (counts.shots === 0) errors.push(`deliverable ${id} has a proof but no shot coverage (tag at least one shot with deliverable: ${id})`);
-}
-for (const d of del.deliverables) {
-  if (d.status === 'DONE' && !delSummary[d.id]) errors.push(`deliverable ${d.id} is DONE without any proof entry (tag a shot or journey with deliverable: ${d.id})`);
-}
 const shots = results.shots || {};
 const files = Array.isArray(shots) ? shots.map((s) => s.file) : Object.keys(shots);
 for (const f of files) {
@@ -141,8 +113,5 @@ if (results.reviewers !== undefined) {
     if (rv.approve !== true) errors.push('reviewer must approve:true to close: ' + (rv.area || '?'));
   }
 }
-const deliverableSummary = {};
-if (del.present) for (const d of del.deliverables) deliverableSummary[d.id] = delSummary[d.id] || { shots: 0, journeys: 0 };
-Object.assign(deliverableSummary, delSummary);
-console.log(JSON.stringify({ ok: errors.length === 0, shots: files.length, deliverables: deliverableSummary, errors }, null, 2));
+console.log(JSON.stringify({ ok: errors.length === 0, shots: files.length, errors }, null, 2));
 process.exit(errors.length ? 1 : 0);

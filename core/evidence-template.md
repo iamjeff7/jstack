@@ -37,10 +37,6 @@ Per viewport, numbers from `asserts.responsive` in proof/results.json. A screens
   `- Proves: the footer no longer overlaps the save button`
 - Opt out only for a non-visual change with `visual-gate: not-applicable` plus `visual-gate-reason` in SPEC.md.
 
-## Deliverable index
-
-- No sub-task archives yet. `jstack subtask close` moves that cycle's PROGRESS and EVIDENCE section to `subtasks/<D.n>/` and leaves one line per deliverable here.
-
 ## Supersessions
 
 - No supersessions recorded yet. One line per moved fixture or baseline number: old value, new value, why it moved, mirrored in DECISIONS.md.

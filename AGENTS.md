@@ -8,7 +8,7 @@ All checks run through one dispatcher. Prefer it over calling scripts directly.
 
 - `node scripts/jstack.mjs gate <projectDir>` — full gate: research, spec, proof.
 - `node scripts/jstack.mjs task start <projectDir> --from-prompt "<ask>" [--side]` — create an auto-named task; `--side` runs in its own git worktree.
-- `node scripts/jstack.mjs subtask start|show|close <projectDir> --task <id> --deliverable <D> [--from-prompt "<ask>"]` — one bounded cycle toward one deliverable; close needs proof and archives the cycle under the task.
+- `node scripts/jstack.mjs handoff <write|resume> <projectDir> [--task <id>]` — write stamps TASK.md `Handoff` and records the session; resume loads the newest active `HANDOFF.md`.
 - `node scripts/jstack.mjs metrics <projectDir>` — lint METRICS.md: formula, one owner, every tab metric displayed.
 - `node scripts/jstack.mjs sha <projectDir> [--sync]` — print bound hashes; `--sync` rewrites the bind lines and spec research hash in dependency order.
 - `node --test tests` — unit tests for the framework scripts.
@@ -25,12 +25,14 @@ SPEC research approved before spec locks. BUILD boot plus type plus lint plus un
 
 ## State files
 
-Per task in `<project>/.jstack/tasks/<id>/`: TASK.md (identity, `## Deliverables` with D1 / D1.1 / D1.1.1, `## Tasks` map, `## Progress` cycles, append-only), RESEARCH.md (gate input), SPEC.md, EVIDENCE.md, proof/, subtasks/<D.n>/ (closed cycle archives), staged explainers/, prototypes/<component>/DESIGN.md with numbered generation dirs. PLAN.md and PROGRESS.md are merged into TASK.md; `jstack migrate` folds legacy copies. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archive cycles.
+Per task in `<project>/.jstack/tasks/<id>/`: TASK.md (identity with optional `Handoff` timestamp and `Sessions` ids, `## Intent`, `## Tasks`), RESEARCH.md (gate input), SPEC.md, EVIDENCE.md, proof/, optional HANDOFF.md (fixed-section current-state brief), staged explainers/, prototypes/<component>/DESIGN.md with numbered generation dirs. PLAN.md and PROGRESS.md are merged into TASK.md; `jstack migrate` folds legacy copies and strips old deliverable bookkeeping from active tasks. Project-level in `<project>/.jstack/`: STATUS.md (active task table, read first), DECISIONS.md, METRICS.md (optional metric contract), explainers/ (shared notebook), archive/tasks/, archive/deltas/, plus per-task eval-runs/. Templates in core/. Never edit archived tasks.
 Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>"`), never asked of the human. Legacy flat projects resolve as task `legacy`; run `jstack migrate <dir> --apply`. Every command prints a `next:` suggestion; relay it.
 
 ## Docs map
 
 - playbooks/slice-loop.md — master loop, start here for build work.
+- playbooks/wrap-up.md — finished-task close: gate, docs, commit, close, server question, retro from core/retro-template.md.
+- core/handoff-template.md — HANDOFF.md fixed sections, current-state brief, never a log.
 - playbooks/visual-explainer.md: explainer notebook pages under `.jstack/explainers/`.
 - playbooks/contract-diff.md — contract checks.
 - playbooks/messy-validation.md, messy-human-test.md — chaos testing only.
@@ -45,5 +47,7 @@ Task ids are derived from the ask (`jstack task start <dir> --from-prompt "<ask>
 
 Research first. Small slices. Enforce with exit codes, not prose.
 
-TASK.md `## Deliverables` is template-locked: each entry has only its heading, `Status:` and `Spec:`. Status is `OPEN`, `IN_PROGRESS`, `PARTIAL` or `DONE`; a parent's status derives from its children on `subtask start`/`close`. Never add `Why DONE:`, `Why OPEN:`, `Commit:` or any other field; the gate fails on them. Never add a `### D<n>` deliverable unless the human explicitly asks in chat ("add a new deliverable", "add deliverable D2a"). The only legal path is `jstack subtask add-deliverable <project> --task <id> --deliverable <D2a> --from-prompt "<explicit request>"`, which extends the `Authorized deliverables:` line in TASK.md metadata. The gate fails on any deliverable outside that allowlist. Sub-tasks and units still come from `jstack subtask start`.
+There is no deliverable or sub-task bookkeeping. One task is one outcome in one session by default; done means the existing gates pass and the task closes.
+
+Session phrases are natural language, no slash commands. `jstack, handoff` in a thread with an active task writes the full current-state brief to `.jstack/tasks/<id>/HANDOFF.md` (overwrite, never append, never a log) and runs `jstack handoff write`. In a fresh thread it runs `jstack handoff resume`, picks the active task with the newest `Handoff` timestamp, and refuses if no active handoff exists or the last task is closed. `jstack, wrap up this session` follows `playbooks/wrap-up.md` for finished tasks only; unfinished or red-gate work routes to handoff instead. Retro suggestions are capped at 3, approved in one batch, and the jstack repo stays read-only from other projects (proposals written for copy and paste).
 Push policy: this repository allows pushing `main` directly. Feature branches are optional, not required.

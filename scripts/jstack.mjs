@@ -5,7 +5,7 @@
  * Usage: node scripts/jstack.mjs [<command>] [args...]
  *   no command: state-aware suggestions (same as `jstack next` plus extras)
  *   help: static command list
- * Reads nothing itself, routes to the script below. Writes only via task, eval, curate, docs.
+ * Reads nothing itself, routes to the script below. Writes only via task, handoff, eval, curate, docs.
  * Output: envelope JSON { ok, command, args, ms, result, next? } on stdout, one human line on stderr.
  * Exit 0 pass, 1 fail, 2 bad command.
  */
@@ -31,7 +31,7 @@ const COMMANDS = {
   prototype: { script: 'prototype.mjs', use: 'jstack prototype <next|select> <projectDir> --task <id> [--component|--prototype <name>]', mutates: 'next writes task prototypes/<component>/DESIGN.md; select writes nothing' },
   explainer: { script: 'explainer.mjs', use: 'jstack explainer promote <projectDir> [--task <id>] [--explainer <path> ...] [--apply] [--force]', mutates: 'writes .jstack/explainers/ only with --apply' },
   task: { script: 'task.mjs', use: 'jstack task <start|list|show|env|rename|template|set|close> [projectDir] [flags]', mutates: 'writes .jstack state plus worktrees' },
-  subtask: { script: 'subtask.mjs', use: 'jstack subtask <start|show|close|add-deliverable> <projectDir> --task <id> --deliverable <D> [--unit <D.n>] [--from-prompt "<ask>"]', mutates: 'writes TASK.md plus EVIDENCE.md and subtasks/ archive' },
+  handoff: { script: 'handoff.mjs', use: 'jstack handoff <write|resume> <projectDir> [--task <id>]', mutates: 'write creates HANDOFF.md skeleton and stamps TASK.md Handoff; resume records the session id' },
   metrics: { script: 'metrics-lint.mjs', use: 'jstack metrics <projectDir>', mutates: false },
   tasklint: { script: 'task-lint.mjs', use: 'jstack tasklint <projectDir>', mutates: false },
   migrate: { script: 'migrate.mjs', use: 'jstack migrate <projectDir> [--name <slug>] [--apply] [--force]', mutates: 'moves legacy state into .jstack/tasks/ with --apply' },
@@ -54,7 +54,7 @@ if (!cmd) {
 }
 
 if (cmd === 'help' || !COMMANDS[cmd]) {
-  console.error('usage: node scripts/jstack.mjs <gate|spec|proof|contract|lane|prototype|explainer|mine|curate|eval|task|subtask|metrics|tasklint|migrate|next|sha|models|docs> [args...]');
+  console.error('usage: node scripts/jstack.mjs <gate|spec|proof|contract|lane|prototype|explainer|mine|curate|eval|task|handoff|metrics|tasklint|migrate|next|sha|models|docs> [args...]');
   for (const v of Object.values(COMMANDS)) console.error(`  ${v.use}  (mutates: ${v.mutates})`);
   process.exit(cmd === 'help' ? 0 : 2);
 }

@@ -7,8 +7,8 @@ Map from gate failure text to the doc that fixes it. Load the doc, fix, rerun.
 - `SPEC.md omits:` → SPEC.md lacks a required heading, see evals/fixtures/issuebench/SPEC.md shape.
 - `missing DECISIONS.md` → core/decisions-template.md, then write the file.
 - `TASK.md omits: ## Tasks` → core/task-template.md, then add the `## Tasks` section with `Done` and `Check` lines.
-- `unexpected field in Deliverables: "Why DONE:"` → remove that line; each Deliverables entry has only heading, `Status:` and `Spec:`. No `Why DONE:`, `Why OPEN:`, `Commit:` or other fields.
-- `deliverable D2A is not authorized` → a deliverable was added by editing TASK.md without an explicit human request. Remove it, or if the human did explicitly ask ("add a new deliverable", "add deliverable D2a"), run `jstack subtask add-deliverable <projectDir> --task <id> --deliverable D2a --from-prompt "<their exact request>"`, which extends the `Authorized deliverables:` line. IDs normalize to uppercase in TASK.md and gate output.
+- `handoff invalid` → fill every section from core/handoff-template.md and replace all `<!-- replace: ... -->` placeholders, then rerun `jstack handoff resume`.
+- `last task is closed` or `no handoff found` → only active tasks resume. Run `jstack task list <dir>`, then `jstack handoff write <dir> --task <id>` on the active task you mean to pause.
 - `multiple active tasks` → `jstack task list <dir>`, then add `--task <id>` to the command.
 - `owns overlap` or `declares no Owns` → set non-overlapping `Owns:` globs in each TASK.md, or run one in a `--side` worktree.
 - `task worktree has uncommitted changes` → commit in the worktree, or pass `--force` when abandoning.

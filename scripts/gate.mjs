@@ -11,7 +11,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firstPositional, resolveTaskOrExit } from './lib/task.mjs';
-import { collectProofDeliverables, knownIds, readDeliverables, summary, validateDeliverables } from './lib/deliverables.mjs';
 import { lintEvidenceUiProof, readUiProofEscape } from './lib/ui-proof.mjs';
 
 const argv = process.argv.slice(2);
@@ -21,7 +20,7 @@ if (!projArg) { console.error('usage: node gate.mjs <projectDir> [--task <id>] [
 const t = resolveTaskOrExit(projArg, argv);
 const proj = t.project;
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const out = { project: proj, task: t.id, tasks: null, deliverables: null, spec: null, lane: null, proof: null, ok: false };
+const out = { project: proj, task: t.id, tasks: null, spec: null, lane: null, proof: null, ok: false };
 let fail = false;
 const run = (script, args) => {
   try {
@@ -36,39 +35,6 @@ const taskArgs = [proj, '--task', t.id];
 
 out.tasks = run('task-lint.mjs', [proj]);
 if (!out.tasks.ok) fail = true;
-
-// Deliverables: an explicit section makes every acceptance unit a gate input.
-// No section keeps today's behavior (one implicit deliverable that closes with the task).
-const del = readDeliverables(t.taskFile);
-const delErrors = del.present ? validateDeliverables(del) : [];
-if (del.present) {
-  const resultsPath = path.join(t.proofDir, 'results.json');
-  let proofTags = null;
-  if (fs.existsSync(resultsPath)) {
-    try { proofTags = collectProofDeliverables(JSON.parse(fs.readFileSync(resultsPath, 'utf8'))); } catch { proofTags = null; }
-  }
-  const known = knownIds(del);
-  const parent = new Map();
-  for (const d of del.deliverables) {
-    parent.set(d.id, d.id);
-    for (const s of d.subtasks) {
-      parent.set(s.id, d.id);
-      for (const u of s.units || []) parent.set(u.id, d.id);
-    }
-  }
-  if (!del.present) parent.set('D1', 'D1');
-  const covered = new Set();
-  for (const id of Object.keys(proofTags || {})) {
-    if (!known.has(id)) delErrors.push(`proof names unknown deliverable: ${id}`);
-    else covered.add(parent.get(id));
-  }
-  for (const d of del.deliverables) {
-    if (d.status !== 'DONE') delErrors.push(`deliverable ${d.status}: ${d.id} ${d.outcome || ''}`.trim());
-    else if (proofTags && !covered.has(d.id)) delErrors.push(`deliverable ${d.id} is DONE without proof coverage (tag a shot or journey with deliverable: ${d.id})`);
-  }
-}
-out.deliverables = { present: del.present, implicit: del.implicit, ok: delErrors.length === 0, state: summary(del), errors: delErrors };
-if (delErrors.length) fail = true;
 
 out.spec = run('gate-spec.mjs', [...taskArgs, ...(evalMode ? ['--eval'] : [])]);
 if (!out.spec.ok) fail = true;

@@ -1,6 +1,6 @@
 # DECISIONS.md (project-level, lives in `<project>/.jstack/`, gitignored)
 
-Why log. Progress says how far, this says why. Gate requires this file at SPEC.
+Why log. Task state says how far, this says why. Gate requires this file at SPEC.
 
 ## Decisions
 

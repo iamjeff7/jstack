@@ -5,7 +5,7 @@ import test from 'node:test';
 import { parseTaskFile } from '../scripts/lib/task.mjs';
 import { run, tempDir, write } from './helpers.mjs';
 
-test('task start writes the Deliverables section from the template', () => {
+test('task start writes the task template without deliverable or progress bookkeeping', () => {
   const project = tempDir();
   const out = run(['task', 'start', project, '--from-prompt', 'demo task']);
   assert.equal(out.code, 0, out.stdout);
@@ -14,38 +14,30 @@ test('task start writes the Deliverables section from the template', () => {
   assert.equal(fs.existsSync(path.join(dir, 'PLAN.md')), false);
   assert.equal(fs.existsSync(path.join(dir, 'PROGRESS.md')), false);
   const text = fs.readFileSync(taskFile, 'utf8');
-  assert.match(text, /## Deliverables/);
-  assert.match(text, /- Authorized deliverables: D1/);
-  assert.match(text, /### D1: demo task/);
-  assert.match(text, /Status: OPEN/);
+  assert.doesNotMatch(text, /## Deliverables/);
+  assert.doesNotMatch(text, /Authorized deliverables/);
+  assert.doesNotMatch(text, /## Progress/);
+  assert.match(text, /## Intent/);
   assert.match(text, /## Tasks/);
   assert.match(text, /- Done:/);
-  assert.match(text, /## Progress/);
-  const show = run(['subtask', 'show', project, '--task', out.json.task.id]);
-  assert.deepEqual(show.json.deliverables[0].subtasks, []);
-  const first = run(['subtask', 'start', project, '--task', out.json.task.id, '--deliverable', 'D1', '--from-prompt', 'first real cycle']);
-  assert.equal(first.json.subtask, 'D1.1');
+  assert.match(text, /- Check:/);
 
   const tpl = run(['task', 'template', project, '--task', out.json.task.id, '--template', 'metrics']);
   assert.equal(tpl.code, 0, tpl.stdout);
   assert.ok(fs.existsSync(path.join(project, 'METRICS.md')));
 });
 
-test('task metadata ignores keys inside merged sections and cycles', () => {
+test('task metadata ignores keys inside merged sections', () => {
   const file = write(path.join(tempDir(), 'TASK.md'), [
     '# TASK demo',
     '- Id: demo',
     '- Proof: proof',
     '- Status: active',
     '',
-    '## Deliverables', '',
-    '### D1: outcome',
-    'Status: OPEN',
-    '',
-    '## 2026-01-01 D1.1 cycle', '',
+    '## Tasks', '',
+    '### demo', '',
     '- Status: OPEN',
     '- Proof: wrong',
-    '- Deliverable: D1',
     '',
   ].join('\n'));
   const parsed = parseTaskFile(file);

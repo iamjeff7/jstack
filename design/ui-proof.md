@@ -22,7 +22,6 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - Proof script asserts every app route has at least 1 screenshot.
 - Proof script fails on any shot that maps to no route or state (orphan page).
 - Coverage result stored in `results.json` as `shotCoverage: {routes, orphanShots, pass}`.
-- Shots and journeys may carry `deliverable: <ID>` matching `## Deliverables` in TASK.md: `D1`, `D1.1`, or `D1.1.1`. proof-lint and gate map sub-task and unit IDs to their parent deliverable, fail unknown IDs, require shot coverage for every tagged deliverable, and report a per-deliverable summary. A DONE deliverable needs at least one tagged proof entry.
 
 ## A. Objective DOM and style assertions, Playwright, no guesswork
 - Assert `document.scrollingElement.scrollWidth <= window.innerWidth` at 1440, 768, 390.
@@ -70,7 +69,7 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - `EVIDENCE.md` has a `## Visual gate` section: `Working width`, `State`, `Strategy`, `Before` embedded as an image, `After` embedded as an image, and `Proves`. A path without the image embed fails.
 - `SPEC.md` records `working-width: <px>` when the working width is known. When present, proof-lint cross-checks it against `visualGate.workingWidth`.
 - Opt out only when the change does not affect a rendered interface: `visual-gate: not-applicable` plus `visual-gate-reason` in `SPEC.md`. The `no-ui-proof` lane skips it.
-- No screenshot, no DONE: proof-lint fails a missing pair, and `jstack subtask close` refuses to mark a deliverable DONE without it.
+- No screenshot, no DONE: proof-lint fails a missing pair.
 
 ## A4. Box-level responsive proof, two-strike
 - One overflow boolean is not proof. For every in-scope control record: the nearest clipping ancestor rect, the control rect, `scrollWidth`/`clientWidth` and `scrollHeight`/`clientHeight`, and the overflow delta with the offending edge (`left`, `right`, `top`, `bottom`, or `none`).

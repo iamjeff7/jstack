@@ -19,11 +19,10 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
-  activeTaskIds, appendDecision, coreDir, ensureProjectState, findLegacySpec, jstackRoot, normalizeId,
-  parseArgs, parseTaskFile, printError, relTo, removeStatusRow, resolveTask, setTaskField,
+  activeTaskIds, appendDecision, appendSessionId, coreDir, ensureProjectState, findLegacySpec, jstackRoot,
+  normalizeId, parseArgs, parseTaskFile, printError, relTo, removeStatusRow, resolveTask, setTaskField,
   slugify, TaskError, uniqueTaskId, upsertStatusRow, withLock,
 } from './lib/task.mjs';
-import { readDeliverables } from './lib/deliverables.mjs';
 
 const VALUE_FLAGS = ['project', 'task', 'name', 'from-prompt', 'base', 'reason', 'shell', 'template', 'owns', 'state', 'next'];
 const argv = process.argv.slice(2);
@@ -171,6 +170,7 @@ try {
           date: new Date().toISOString().slice(0, 10), intent: intent || 'not recorded',
         };
         writeTemplate('task', path.join(stateDir, 'TASK.md'), vars);
+        appendSessionId(path.join(stateDir, 'TASK.md'), process.env.OPENCODE_SESSION_ID);
         writeTemplate('research', path.join(stateDir, 'RESEARCH.md'));
         writeTemplate('evidence', path.join(stateDir, 'EVIDENCE.md'));
         if (mode === 'side') writeExplainersManifest(project, stateDir);
@@ -297,11 +297,6 @@ try {
     const promote = flags.has('promote-explainer');
     const partial = flags.has('partial');
     if (partial && !opts.reason) throw new TaskError('--partial needs --reason "<why>" so DECISIONS.md records what is still open', 'args');
-    const del = readDeliverables(t.taskFile);
-    const openDeliverables = del.present ? del.deliverables.filter((d) => d.status !== 'DONE') : [];
-    if (openDeliverables.length && !partial && !abandon) {
-      throw new TaskError(`task close refused: deliverable(s) not DONE: ${openDeliverables.map((d) => `${d.id} (${d.status})`).join(', ')} (finish them, or pass --partial --reason "<why>")`, 'deliverables');
-    }
     const out = withLock(project, () => {
       let merged = false;
       let promotePlan = null;
@@ -351,7 +346,7 @@ try {
       const explainerNote = promote
         ? ` Explainer promoted: ${promoted.length} file(s)${promotePlan.conflicts.length ? ` (forced over ${promotePlan.conflicts.length} changed shared file(s))` : ''}.`
         : '';
-      const partialNote = partial ? ` Partial close, not-DONE deliverables: ${openDeliverables.map((d) => `${d.id} (${d.status})`).join(', ') || 'none'}. Reason: ${oneLine(opts.reason)}.` : '';
+      const partialNote = partial ? ` Partial close. Reason: ${oneLine(opts.reason)}.` : '';
       appendDecision(project, `[${t.id}] closed ${abandon ? 'abandoned' : (merged ? 'merged' : 'done')} ${new Date().toISOString().slice(0, 10)}${opts.reason ? `: ${oneLine(opts.reason)}` : ''}.${partialNote}${explainerNote} Archive: ${relTo(project, dest)}`);
       return { ok: true, closed: { id: t.id, mode, isolation, merged, abandoned: abandon, explainer: promote ? 'promoted' : 'dropped', archive: relTo(project, dest) }, next: { command: `jstack task list ${project}`, reason: 'task closed; pick or start the next task', safe: true } };
     });

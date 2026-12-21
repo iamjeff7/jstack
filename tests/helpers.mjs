@@ -18,10 +18,11 @@ export function write(file, content) {
   return file;
 }
 
-export function run(args, { cwd = root, expect = null } = {}) {
-  const env = { ...process.env };
+export function run(args, { cwd = root, expect = null, env: extraEnv = {} } = {}) {
+  const env = { ...process.env, ...extraEnv };
   delete env.JSTACK_PROJECT;
   delete env.JSTACK_TASK;
+  if (!Object.prototype.hasOwnProperty.call(extraEnv, 'OPENCODE_SESSION_ID')) delete env.OPENCODE_SESSION_ID;
   const unwrap = (raw) => {
     const parsed = JSON.parse(raw);
     return parsed && parsed.result && typeof parsed.result === 'object' ? parsed.result : parsed;
@@ -45,16 +46,8 @@ export function taskFile(project, id = 'demo') {
   return path.join(project, '.jstack', 'tasks', id, 'TASK.md');
 }
 
-export function makeTask(project, { id = 'demo', deliverables = 'D1', status = 'OPEN', extra = '' } = {}) {
+export function makeTask(project, { id = 'demo', extra = '' } = {}) {
   const dir = path.join(project, '.jstack', 'tasks', id);
-  const section = deliverables === null ? '' : [
-    '## Deliverables',
-    '',
-    `### ${deliverables}: Demo outcome`,
-    `Status: ${status}`,
-    'Spec: SPEC.md',
-    '',
-  ].join('\n');
   write(path.join(dir, 'TASK.md'), [
     `# TASK ${id}`, '',
     `- Id: ${id}`,
@@ -70,7 +63,6 @@ export function makeTask(project, { id = 'demo', deliverables = 'D1', status = '
     '- Created: 2026-01-01', '',
     '## Intent', '',
     'Demo intent.', '',
-    section,
     '## Notes', '',
     '- Demo state.',
     extra,
@@ -152,7 +144,7 @@ function responsiveProof(vp) {
   };
 }
 
-export function writeProof(project, { id = 'demo', deliverable = 'D1', views = ['1440', '768', '390'], journeys = true, shots = null, visualGate = true, workingWidth = 1440 } = {}) {
+export function writeProof(project, { id = 'demo', views = ['1440', '768', '390'], journeys = true, shots = null, visualGate = true, workingWidth = 1440 } = {}) {
   const dir = path.join(project, '.jstack', 'tasks', id);
   const shotList = shots
     ? shots.map((s) => (typeof s === 'string' ? { file: s } : { ...s }))
@@ -163,7 +155,6 @@ export function writeProof(project, { id = 'demo', deliverable = 'D1', views = [
       viewport: Number(vp),
       strategy: 'playwright',
       proves: `home route renders at ${vp} without overflow`,
-      ...(deliverable ? { deliverable } : {}),
     }));
 
   let gate = null;
@@ -175,7 +166,6 @@ export function writeProof(project, { id = 'demo', deliverable = 'D1', views = [
       viewport: workingWidth,
       strategy: 'playwright',
       proves: 'the save button overlaps the dialog footer before the fix',
-      ...(deliverable ? { deliverable } : {}),
     };
     const after = {
       file: `proof/shots/${workingWidth}/03_dialog-after.png`,
@@ -184,7 +174,6 @@ export function writeProof(project, { id = 'demo', deliverable = 'D1', views = [
       viewport: workingWidth,
       strategy: 'playwright',
       proves: 'the save button sits inside the dialog footer after the fix',
-      ...(deliverable ? { deliverable } : {}),
     };
     shotList.push(before, after);
     gate = {
@@ -202,7 +191,7 @@ export function writeProof(project, { id = 'demo', deliverable = 'D1', views = [
   for (const s of shotList) write(path.join(dir, s.file), png(Number(s.viewport) || folderWidth(s.file) || workingWidth));
   const results = {
     shots: shotList,
-    journeys: journeys ? [{ name: 'home', route: '/', ...(deliverable ? { deliverable } : {}) }] : [],
+    journeys: journeys ? [{ name: 'home', route: '/' }] : [],
     asserts: {
       overflow: { 1440: true, 768: true, 390: true },
       responsive: { 1440: responsiveProof(1440), 768: responsiveProof(768), 390: responsiveProof(390) },
@@ -229,8 +218,8 @@ function folderWidth(file) {
   return m ? Number(m[1]) : null;
 }
 
-export function makeGreenProject(project, { id = 'demo', deliverables = null } = {}) {
-  const dir = makeTask(project, { id, deliverables });
+export function makeGreenProject(project, { id = 'demo' } = {}) {
+  const dir = makeTask(project, { id });
   write(path.join(project, 'src', 'a.js'), 'export const a = 1;\nexport const aa = 2;\n');
   write(path.join(project, 'src', 'b.js'), 'export const b = 1;\nexport const bb = 2;\n');
   write(path.join(project, 'src', 'c.js'), 'export const c = 1;\nexport const cc = 2;\n');

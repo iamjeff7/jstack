@@ -79,6 +79,15 @@ export function suggestNext({ project, argv = [], command = null, result = null 
   if (command === 'task' && sub === 'close' && result && result.ok) {
     return suggest(['task', 'list', project], 'task closed; pick or start the next one', true);
   }
+  if (command === 'handoff') {
+    if (sub === 'write' && result && result.ok) {
+      return suggest(['handoff', 'resume', project], 'handoff saved; a fresh session resumes it', false);
+    }
+    if (sub === 'resume' && result && result.ok && result.task) {
+      return suggest(['gate', project, '--task', result.task], 'handoff loaded; work its Next actions, then verify with gate', true);
+    }
+    return suggest(['task', 'list', project], 'handoff did not complete; list active tasks', true);
+  }
 
   let t = null;
   let resolveErr = null;

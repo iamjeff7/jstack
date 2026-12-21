@@ -15,7 +15,7 @@ test('.../ cite shorthand resolves from the project root', () => {
 
 test('an unresolved shorthand cite fails before approval with the full expected path', () => {
   const project = tempDir();
-  const dir = makeGreenProject(project, { deliverables: null });
+  const dir = makeGreenProject(project);
   const researchFile = path.join(dir, 'RESEARCH.md');
   const text = fs.readFileSync(researchFile, 'utf8').replace('## Approval', '- .../missing/file.sql:3\n\n## Approval');
   fs.writeFileSync(researchFile, text);

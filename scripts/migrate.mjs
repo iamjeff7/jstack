@@ -4,9 +4,11 @@
  * PROGRESS.md) or a lowercase spec.md that needs canonical SPEC.md, or a legacy
  * flat root SPEC.md (or spec.md)/EVIDENCE.md/proof/ plus flat .jstack state.
  * Do not call: when there is nothing split or flat to fold.
- * Usage: node scripts/migrate.mjs <projectDir> [--name <slug>] [--apply] [--force] [--deliverables]
+ * Usage: node scripts/migrate.mjs <projectDir> [--name <slug>] [--apply] [--force]
  * Reads root SPEC.md, EVIDENCE.md, proof/, .jstack/RESEARCH.md, and folds
- * .jstack/PLAN.md plus .jstack/PROGRESS.md into the merged TASK.md.
+ * .jstack/PLAN.md plus .jstack/PROGRESS.md into the merged TASK.md. Cleans old
+ * deliverable bookkeeping from active tasks: ## Deliverables section, Authorized
+ * deliverables metadata line, and deliverable tags in proof/results.json.
  * Writes only with --apply: moves files under .jstack/tasks/<id>/ and deletes
  * the folded plan and progress sources. Output: JSON { ok, applied, task, moves[], merges[] }.
  */
@@ -16,10 +18,82 @@ import {
   ensureProjectState, findLegacySpec, normalizeId, opt, parseArgs, printError, relTo, slugify,
   TaskError, uniqueTaskId, upsertStatusRow,
 } from './lib/task.mjs';
-import { ensureDeliverablesSection } from './lib/deliverables.mjs';
 import { findCandidates as findExplainerCandidates, findObvious as findObviousExplainers, promote as promoteExplainers } from './lib/explainers.mjs';
 
 const VALUE_FLAGS = ['project', 'name'];
+
+function cleanTaskText(text) {
+  const lines = text.split(/\r?\n/);
+  const kept = [];
+  let changed = false;
+  let skipping = false;
+  for (const line of lines) {
+    if (/^\s*-\s*Authorized deliverables:/i.test(line)) { changed = true; continue; }
+    if (/^##\s+Deliverables\s*$/.test(line)) { changed = true; skipping = true; continue; }
+    if (skipping) {
+      if (/^##\s+/.test(line)) { skipping = false; kept.push(line); }
+      continue;
+    }
+    kept.push(line);
+  }
+  if (!changed) return { text, changed: false };
+  const out = `${kept.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '')}\n`;
+  return { text: out, changed: true };
+}
+
+function eachProofItem(results, fn) {
+  for (const key of ['shots', 'journeys']) {
+    const value = results[key];
+    if (Array.isArray(value)) {
+      for (const item of value) if (item && typeof item === 'object') fn(item);
+    } else if (value && typeof value === 'object') {
+      for (const item of Object.values(value)) if (item && typeof item === 'object') fn(item);
+    }
+  }
+}
+
+function proofHasDeliverableTags(results) {
+  let hit = false;
+  eachProofItem(results, (item) => {
+    if (Object.prototype.hasOwnProperty.call(item, 'deliverable') || Object.prototype.hasOwnProperty.call(item, 'deliverables')) hit = true;
+  });
+  return hit;
+}
+
+function stripProofDeliverables(results) {
+  let changed = false;
+  eachProofItem(results, (item) => {
+    for (const key of ['deliverable', 'deliverables']) {
+      if (Object.prototype.hasOwnProperty.call(item, key)) {
+        delete item[key];
+        changed = true;
+      }
+    }
+  });
+  return changed;
+}
+
+function detectTaskCleanups(tasksRoot, taskIds) {
+  const out = [];
+  for (const id of taskIds) {
+    const dir = path.join(tasksRoot, id);
+    const taskFile = path.join(dir, 'TASK.md');
+    let task = false;
+    let proof = false;
+    if (fs.existsSync(taskFile)) task = cleanTaskText(fs.readFileSync(taskFile, 'utf8')).changed;
+    const resultsFile = path.join(dir, 'proof', 'results.json');
+    if (fs.existsSync(resultsFile)) {
+      try { proof = proofHasDeliverableTags(JSON.parse(fs.readFileSync(resultsFile, 'utf8'))); } catch { proof = false; }
+    }
+    if (task || proof) {
+      const parts = [];
+      if (task) parts.push('TASK.md');
+      if (proof) parts.push('proof/results.json');
+      out.push({ id, task, proof, label: `${id}: ${parts.join(', ')}` });
+    }
+  }
+  return out;
+}
 try {
   const argv = process.argv.slice(2);
   const { opts, flags, pos } = parseArgs(argv, VALUE_FLAGS);
@@ -46,13 +120,15 @@ try {
         to: path.join(tasksRoot, id, 'SPEC.md'),
         label: `${id}/spec.md`,
       }));
-    if (taskMerges.length || taskMoves.length) {
+    const taskCleanups = detectTaskCleanups(tasksRoot, taskIds);
+    if (taskMerges.length || taskMoves.length || taskCleanups.length) {
       if (!apply) {
         console.log(JSON.stringify({
           ok: true, applied: false, project,
           taskMerges: taskMerges.map((m) => m.label),
           taskMoves: taskMoves.map((m) => m.label),
-          next: { command: `jstack migrate ${project} --apply`, reason: 'dry run; add --apply to fold task files and rename specs', safe: false },
+          taskCleanups: taskCleanups.map((c) => c.label),
+          next: { command: `jstack migrate ${project} --apply`, reason: 'dry run; add --apply to clean old deliverables, fold task files and rename specs', safe: false },
         }, null, 2));
         process.exit(0);
       }
@@ -76,11 +152,25 @@ try {
         if (!fs.existsSync(taskFile)) continue;
         fs.writeFileSync(taskFile, fs.readFileSync(taskFile, 'utf8').replace(/^Spec:[ \t]*spec\.md[ \t]*$/gmi, 'Spec: SPEC.md'));
       }
+      for (const c of taskCleanups) {
+        const dir = path.join(tasksRoot, c.id);
+        if (c.task) {
+          const taskFile = path.join(dir, 'TASK.md');
+          fs.writeFileSync(taskFile, cleanTaskText(fs.readFileSync(taskFile, 'utf8')).text);
+        }
+        if (c.proof) {
+          const resultsFile = path.join(dir, 'proof', 'results.json');
+          const results = JSON.parse(fs.readFileSync(resultsFile, 'utf8'));
+          stripProofDeliverables(results);
+          fs.writeFileSync(resultsFile, `${JSON.stringify(results, null, 2)}\n`);
+        }
+      }
       console.log(JSON.stringify({
         ok: true, applied: true, project,
         taskMerges: taskMerges.map((m) => m.label),
         taskMoves: taskMoves.map((m) => m.label),
-        next: { command: `jstack gate ${project}`, reason: 'task files folded and specs renamed; verify the gate', safe: true },
+        taskCleanups: taskCleanups.map((c) => c.label),
+        next: { command: `jstack gate ${project}`, reason: 'tasks cleaned, task files folded and specs renamed; verify the gate', safe: true },
       }, null, 2));
       process.exit(0);
     }
@@ -125,8 +215,7 @@ try {
       moves: moves.map((m) => ({ from: relTo(project, m.from), to: relTo(project, m.to) })),
       merges: folds.map((f) => f.label),
       explainer: { auto: obviousExplainers.map((x) => x.label), candidates: explainerCandidates.map((x) => x.label) },
-      deliverables: flags.has('deliverables') ? ['D1'] : [],
-      next: { command: `jstack migrate ${project} --name ${id} --apply${flags.has('deliverables') ? ' --deliverables' : ''}`, reason: 'dry run; add --apply to move files', safe: false },
+      next: { command: `jstack migrate ${project} --name ${id} --apply`, reason: 'dry run; add --apply to move files', safe: false },
     }, null, 2));
     process.exit(0);
   }
@@ -136,30 +225,6 @@ try {
   fs.mkdirSync(stateDir, { recursive: true });
   fs.mkdirSync(path.join(stateDir, 'prototypes'), { recursive: true });
   for (const m of moves) fs.renameSync(m.from, m.to);
-  if (flags.has('deliverables')) {
-    const taskFile = path.join(stateDir, 'TASK.md');
-    // Only new state is written; an existing TASK.md is never rewritten.
-    if (!fs.existsSync(taskFile)) {
-      fs.writeFileSync(taskFile, [
-        `# TASK ${id}`, '',
-        `- Id: ${id}`,
-        '- Mode: main',
-        '- Isolation: main',
-        '- Status: active',
-        '- Workdir: .',
-        '- Proof: proof',
-        `- Created: ${new Date().toISOString().slice(0, 10)}`, '',
-        '## Intent', '', 'Migrated legacy project.', '',
-        '## Notes', '',
-        '- Deliverables were synthesized from the migrated spec.', '',
-      ].join('\n'));
-      ensureDeliverablesSection(taskFile, {
-        id: 'D1',
-        outcome: specHeading.replace(/^spec\b[:\s-]*/i, '').trim() || 'migrated task',
-        spec: 'SPEC.md',
-      });
-    }
-  }
   if (folds.length) {
     const taskFile = path.join(stateDir, 'TASK.md');
     if (!fs.existsSync(taskFile)) {
