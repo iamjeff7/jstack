@@ -26,7 +26,7 @@ One short paragraph on what shipped and what verification passed.
 
 Leave empty when the working project is jstack itself; apply approved edits directly and commit there.
 
-For a jstack reference repo proposal, the jstack repo stays read-only from other projects. Provide one block per target file with the path, one-line reason, and exact old/new replacement text ready to paste. Use full-file content only when a file is effectively rewritten.
+For a jstack reference repo proposal, the jstack repo stays read-only from other projects. Provide one block per target file that begins with `Apply this approved retro edit directly in this repo, no task and no proof run:`, then the path, one-line reason, and exact old/new replacement text ready to paste. Bare old/new text is not enough: the receiving session reads it as new work. Use full-file content only when a file is effectively rewritten.
 
 ### `path/in/jstack`
 
