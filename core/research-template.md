@@ -73,6 +73,8 @@ Date: YYYY-MM-DD
 By: <human name>
 4. Run `node scripts/jstack.mjs sha <projectDir>`. Add CITE lines first, then `node scripts/jstack.mjs sha <projectDir> --sync` rewrites RESEARCH, SPEC and DECISIONS in dependency order (RESEARCH is excluded from its own hash, the others are not). It preserves Approved, Date and By.
 5. Cites are `path:line`. `.../path/file.sql:36` resolves from the project root; other paths resolve from the task workdir, then the project root. spec rejects an unresolved cite and prints the full expected path before the approval round.
+6. Prefer citing stable files. A CITE line binds the cited file's current hash, so editing that source after approval requires refreshing the CITE hash from `jstack sha` and re-syncing; on a 2026-12-22 task this produced repeated post-approval `sha` warnings. Cite a reference or contract file instead when the approved implementation will edit the source.
+5. Cites are `path:line`. `.../path/file.sql:36` resolves from the project root; other paths resolve from the task workdir, then the project root. spec rejects an unresolved cite and prints the full expected path before the approval round.
 RESEARCH: <sha>
 SPEC: <sha>
 DECISIONS: <sha>
