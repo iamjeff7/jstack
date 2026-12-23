@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { firstPositional, resolveCitePath, resolveTask } from './lib/task.mjs';
+import { firstPositional, headerUsage, resolveCitePath, resolveTask } from './lib/task.mjs';
 import { homeSuggestions, projectFrom, suggestNext } from './next-step.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -53,10 +53,20 @@ if (!cmd) {
   process.exit(0);
 }
 
-if (cmd === 'help' || !COMMANDS[cmd]) {
-  console.error('usage: node scripts/jstack.mjs <gate|spec|proof|contract|lane|prototype|explainer|mine|curate|eval|task|handoff|metrics|tasklint|migrate|next|sha|models|docs> [args...]');
+function printUsage() {
+  console.error(headerUsage(fileURLToPath(import.meta.url)));
   for (const v of Object.values(COMMANDS)) console.error(`  ${v.use}  (mutates: ${v.mutates})`);
+}
+
+if (cmd === 'help' || !COMMANDS[cmd]) {
+  printUsage();
   process.exit(cmd === 'help' ? 0 : 2);
+}
+
+if (rest.includes('-h') || rest.includes('--help')) {
+  if (cmd === 'task') console.error(headerUsage(path.join(dir, COMMANDS.task.script)));
+  printUsage();
+  process.exit(2);
 }
 
 const t0 = Date.now();
@@ -156,6 +166,7 @@ if (cmd === 'sha') {
 
 let ok = true;
 let raw = '';
+let exitCode = 1;
 try {
   raw = execFileSync('node', [path.join(dir, COMMANDS[cmd].script), ...rest], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
 } catch (e) {
@@ -163,6 +174,7 @@ try {
   const so = e.stdout ?? '';
   const se = e.stderr ?? '';
   raw = String(so + se) || String(e.message || '');
+  if (e.status === 2) exitCode = 2;
 }
 let result = null;
 try { result = JSON.parse(raw); } catch { result = null; }
@@ -183,4 +195,4 @@ if (cmd !== 'next') {
 
 console.log(JSON.stringify(envelope, null, 2));
 console.error(`jstack ${cmd}: ${ok ? 'ok' : 'FAIL'} in ${envelope.ms}ms`);
-process.exit(ok ? 0 : 1);
+process.exit(ok ? 0 : exitCode);

@@ -75,6 +75,15 @@ export function relTo(project, p) {
   return (r || '.').split(path.sep).join('/');
 }
 
+/* Usage lines from a script's leading block comment. */
+export function headerUsage(file) {
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  const start = lines.findIndex((l) => /^\s*\*\s*Usage:/.test(l));
+  if (start < 0) return '';
+  const end = lines.findIndex((l, i) => i > start && /^\s*\*\//.test(l));
+  return lines.slice(start, end < 0 ? undefined : end).map((l) => l.replace(/^\s*\* ?/, '')).join('\n');
+}
+
 export function parseTaskFile(file) {
   const out = {};
   const text = fs.readFileSync(file, 'utf8');

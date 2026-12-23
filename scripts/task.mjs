@@ -18,8 +18,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
-  activeTaskIds, appendDecision, appendSessionId, coreDir, ensureProjectState, findLegacySpec, jstackRoot,
+  activeTaskIds, appendDecision, appendSessionId, coreDir, ensureProjectState, findLegacySpec, headerUsage, jstackRoot,
   normalizeId, parseArgs, parseTaskFile, printError, relTo, removeStatusRow, resolveTask, setTaskField,
   slugify, TaskError, uniqueTaskId, upsertStatusRow, withLock,
 } from './lib/task.mjs';
@@ -29,6 +30,10 @@ const argv = process.argv.slice(2);
 const sub = argv[0];
 const rest = argv.slice(1);
 const KNOWN = ['start', 'list', 'show', 'env', 'rename', 'template', 'set', 'close'];
+if (argv.includes('-h') || argv.includes('--help')) {
+  console.error(headerUsage(fileURLToPath(import.meta.url)));
+  process.exit(2);
+}
 if (!KNOWN.includes(sub)) {
   console.error(`usage: node scripts/task.mjs <${KNOWN.join('|')}> [projectDir] [flags]`);
   process.exit(2);
@@ -132,15 +137,20 @@ try {
   );
 
   if (sub === 'start') {
+    const intent = oneLine(opts['from-prompt'] || '');
+    if (!intent) {
+      console.error('jstack task start: --from-prompt "<ask>" is required');
+      console.error(headerUsage(fileURLToPath(import.meta.url)));
+      process.exit(2);
+    }
     ensureProjectState(project);
     const mode = flags.has('side') ? 'side' : 'main';
-    const intent = oneLine(opts['from-prompt'] || '');
     const isolation = mode === 'main'
       ? 'main'
       : flags.has('worktree') ? 'worktree'
         : flags.has('state') ? 'state'
           : inferIsolation(intent);
-    const baseId = opts.name ? normalizeId(opts.name) : slugify(intent || 'task');
+    const baseId = opts.name ? normalizeId(opts.name) : slugify(intent);
     const id = /^\d{4}-\d{2}-\d{2}-/.test(baseId) ? baseId : `${new Date().toISOString().slice(0, 10)}-${baseId}`;
     const out = withLock(project, () => {
       const taskId = uniqueTaskId(project, id);
