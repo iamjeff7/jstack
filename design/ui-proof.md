@@ -65,7 +65,7 @@ Long form for the canvas, diagram, axis, and overlay rules: `references/visuals.
 - Any change that affects a rendered interface needs two consecutive screenshots of the real dialog, before and after the fix, at the user's working width.
 - Record it in `proof/results.json` as `visualGate: {workingWidth, state, strategy, before, after, pass}`. `pass` is true only when the pair exists.
 - `before` and `after` are entries in `shots`, in the same `shots/<workingWidth>/` folder, numbered `NN_...` then the next `NN`. Each shot state says before or after.
-- Both files are PNGs whose pixel width equals `workingWidth`. A mockup or a differently sized image fails.
+Both files are PNGs whose pixel width equals `workingWidth`. A mockup or a differently sized image fails. When the browser uses deviceScaleFactor != 1, rescale the captured PNG to `workingWidth` before recording it in results.json.
 - `EVIDENCE.md` has a `## Visual gate` section: `Working width`, `State`, `Strategy`, `Before` embedded as an image, `After` embedded as an image, and `Proves`. A path without the image embed fails.
 - `SPEC.md` records `working-width: <px>` when the working width is known. When present, proof-lint cross-checks it against `visualGate.workingWidth`.
 - Opt out only when the change does not affect a rendered interface: `visual-gate: not-applicable` plus `visual-gate-reason` in `SPEC.md`. The `no-ui-proof` lane skips it.
