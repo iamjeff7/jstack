@@ -9,6 +9,7 @@
    Sharpen terms inline: challenge conflicts with the glossary, split fuzzy words, record resolved terms immediately.
    Lock SPEC only after the human confirms the written-back intent and the frontier is empty.
    List relative paths for the human to read, ask for affirmation in chat or the interactive question tool, and only after an explicit yes write the Approval block from `jstack sha` output. Never write Approval before the yes. Order: grill in chat, research lands unapproved, gate fails, human affirms, agent records approval, gate greens.
+   Include a `## UI/UX components changed` section in that confirmation ask: one row per added, edited or reused UI component with columns `Component | Action | States | Tokens / layout | Proof`, with states and tokens drawn from the locked SPEC decisions. Omit for `no-ui-proof: true` tasks.
    When Terms holds 3+ entries, create GLOSSARY.md at project root from core/glossary-template.md.
 2. Write 1 page spec, criteria testable.
 3. Map repos touched, contracts, glossary delta, repo map updated.
